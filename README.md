@@ -2,7 +2,7 @@
 
 Tarayıcıda oynanan, Türkçe, birinci şahıs 3B korku oyunu. Paranormal içerik üreticisi Arda, gizemli bir e-postanın peşinden üç mekâna gider: terk edilmiş hastane, okul ve ev.
 
-**Oyna:** https://gamer3434.github.io/sa/
+**Oyna:** https://gamer3434.github.io/sketcher/
 
 ## Kontroller
 
