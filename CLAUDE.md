@@ -26,7 +26,7 @@ Claude Code kullanıyorsan çıkarılan klasörde terminali aç ve `claude` yaz.
 - js/main.*.js ana döngüyü, belgeleri, G.apparition ve G.caught sahnelerini yönetir.
 - js/engine.*.js hareketi, görüşü, ışığı, yol bulmayı (NAV) ve takibi yönetir.
 - js/patient.*.js mor yaratığın ağını ve animasyonlarını oluşturur.
-- js/audio.*.js Web Audio efektlerini, js/dialogue.*.js Türkçe replikleri yönetir. Replik sesleri audio/voice-*.mp3 dosyalarındadır: h Arda (Bölüm 1 ve 3), d Deniz (Bölüm 1 ve 3), e giriş, f ve g Bölüm 2. audio/dehset.mp3 sürekli korku ortamı, audio/korku*.mp3 tekil ürpertici seslerdir.
+- js/audio.*.js Web Audio efektlerini, js/dialogue.*.js Türkçe replikleri yönetir. Replik sesleri audio/voice-*.mp3 dosyalarındadır: h Arda (Bölüm 1 ve 3), d Deniz (Bölüm 1 ve 3), e giriş, k girişteki kahvaltı, f ve g Bölüm 2. audio/dehset.mp3 sürekli korku ortamı, audio/korku*.mp3 tekil ürpertici seslerdir.
 - Canavarın anlık çıkışları G.perch ile kapı ağzı ya da koridor noktası seçer. Tavandan inme ve kapı aralığından uzanma saldırıları G.attack içindedir (G.attack.tavan(), G.attack.kapi()); önce haber verir, uzaklaşmayanı yakalarlar. Ortam olaylarını (sönen lamba, tekleyen fener, aralanan kapı) G.haunt yönetir.
 - js/story.*.js bölümleri, olayları ve ilerlemeyi tanımlar.
 - js/prologue.*.js girişi (ev, kedi, sokak, otobüs) kurar. js/chapter2.*.js Bölüm 2'nin GPT tarafından yazılan metnini ve mekânını içerir.

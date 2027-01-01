@@ -85,6 +85,8 @@ const DIALOGUE = (() => {
   "Ben yokken evi sen bekliyorsun, anlaştık mı?": ["e", 6.105, 8.685],
   "Karaağaç... Bu adı bir yerden biliyorum.": ["e", 8.865, 11.645],
   "Pil dolu, kaset takılı. Hastaneyle başlayalım.": ["e", 11.825, 15.005],
+  "Gecenin ikisinde kahvaltı. Annem görse kızardı.": ["k", 0.18, 4.01],
+  "Tamam, karnım doydu.": ["k", 4.19, 5.81],
   "Kamerasız çıkmam.": ["e", 15.185, 16.255],
   "Önce şu e-postaya bir bakayım.": ["e", 16.435, 18.045],
   "Bu yağmurda sokakta bir tek ben varım.": ["e", 18.225, 20.255],
@@ -129,7 +131,7 @@ const DIALOGUE = (() => {
   "Ben senden bunu istemedim.": ["g", 26.8412, 29.0012],
   "O zaman burası yine aynı gece.": ["g", 29.1812, 31.9713]
 };
-  const paths = {"e": "audio/voice-e-f5c64d41.mp3", "f": "audio/voice-f-01f6db54.mp3", "g": "audio/voice-g-70ebee0b.mp3", "h": "audio/voice-h-59fd4250.mp3", "d": "audio/voice-d-0ec3bb0f.mp3"};
+  const paths = {"k": "audio/voice-k-6d9e189f.mp3", "e": "audio/voice-e-f5c64d41.mp3", "f": "audio/voice-f-01f6db54.mp3", "g": "audio/voice-g-70ebee0b.mp3", "h": "audio/voice-h-59fd4250.mp3", "d": "audio/voice-d-0ec3bb0f.mp3"};
   const banks = new Map();
   let active = null, serial = 0, paused = false, volume = .94;
   function load(id) {
@@ -145,7 +147,7 @@ const DIALOGUE = (() => {
     return banks.get(id);
   }
   function preload(chapter) {
-    const group = {giris:['e'],bolum2:['f','g']}[chapter]||[];
+    const group = {giris:['e','k'],bolum2:['f','g']}[chapter]||[];
     for (const id of new Set(['h',...group,'d'])) load(id);
   }
   function stop() {
