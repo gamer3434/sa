@@ -159,7 +159,7 @@ const SND = (() => {
       for(const id of new Set([room,...banks[ch],...common,...clips]))acquire(id);
     },
     state(s){
-      playing=s==='play';buried=['doc','arch','choice','lock'].includes(s);
+      playing=s==='play';buried=['phone','doc','arch','choice','lock'].includes(s);
       if(!c)return;
       if(['menu','end','off','load','mail'].includes(s))reset();
       mix();
@@ -179,10 +179,10 @@ const SND = (() => {
     pan(p) { const n = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (n.pan) n.pan.value = p || 0; return n; },
     n(o) { if (!c) return; const t = c.currentTime + (o.at || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = S.pan(o.pan); s.buffer = noise; s.playbackRate.value = o.rate || 1; f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.f || 800, t); if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t + o.d); f.Q.value = o.q || .7; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v, t + (o.a || .004)); g.gain.exponentialRampToValueAtTime(.0001, t + o.d); s.connect(f); f.connect(g); g.connect(p); p.connect(out); if (o.r !== 0) { const r = c.createGain(); r.gain.value = o.r ?? .5; p.connect(r); r.connect(rev); } s.start(t, Math.random() * 1.5); s.stop(t + o.d + .05); },
     o(o) { if (!c) return; const t = c.currentTime + (o.at || 0), s = c.createOscillator(), g = c.createGain(), p = S.pan(o.pan); s.type = o.type || 'sine'; s.frequency.setValueAtTime(o.f, t); if (o.f2) s.frequency.exponentialRampToValueAtTime(o.f2, t + o.d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v, t + (o.a || .004)); g.gain.exponentialRampToValueAtTime(.0001, t + o.d); s.connect(g); g.connect(p); p.connect(out); if (o.r !== 0) { const r = c.createGain(); r.gain.value = o.r ?? .5; p.connect(r); r.connect(rev); } s.start(t); s.stop(t + o.d + .05); },
-    step(surface, running) {
+    step(surface, running, soft) {
       if (!c) return;
       const wood = surface === 'wood', side = foot++ % 2;
-      const pan = side ? .13 : -.13, v = running ? .68 : .46;
+      const pan = side ? .13 : -.13, v = soft ? .17 : running ? .68 : .46;
       const rate = (running ? 1.09 : .96) * (wood ? .87 : 1) + .075*Math.random();
       const take = side + 2 * (Math.random() < .5 ? 0 : 1);
       if (!S.sample('sole'+take, v, pan, rate, wood ? .08 : .24))
@@ -302,6 +302,9 @@ const SND = (() => {
       h.g.gain.setTargetAtTime(v,c.currentTime,tc);
     },
     ping(){for(const [f,at] of [[1174,0],[1568,.13]]){S.o({f,d:.5,v:.10,at,r:.3});S.o({f:f*2,d:.3,v:.03,at,r:.3})}},
+    bite(){for(let i=0;i<4;i++)S.n({f:1900+Math.random()*1800,f2:700,type:'bandpass',q:1.2,d:.07,v:.15-.02*i,at:i?.16+i*.27:0,r:.05})},
+    sip(){S.n({f:900,f2:2300,type:'bandpass',q:2.5,d:.5,a:.16,v:.10,r:.05});S.o({f:210,f2:120,d:.12,v:.05,at:.62,r:.05})},
+    glass(v=.07){for(const f of [2350,3710])S.o({f,d:.28,v,r:.25})},
     cloth(){for(let i=0;i<5;i++)S.n({f:900+Math.random()*900,f2:400,type:'bandpass',q:.5,d:.3,a:.1,v:.13,at:i*.16,r:.1})},
     air(){S.n({f:5200,f2:1800,type:'bandpass',q:.5,d:.9,a:.02,v:.34,r:.2});S.n({f:300,d:.25,v:.3,at:.75,r:.2})},
     brake(){S.n({f:2600,f2:1500,type:'bandpass',q:9,d:1.5,a:.3,v:.16,r:.4});S.o({f:1480,f2:1130,d:1.3,a:.3,v:.012,type:'sawtooth',r:.4});S.air()},

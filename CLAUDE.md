@@ -30,6 +30,7 @@ Claude Code kullanıyorsan çıkarılan klasörde terminali aç ve `claude` yaz.
 - Canavarın anlık çıkışları G.perch ile kapı ağzı ya da koridor noktası seçer. Tavandan inme ve kapı aralığından uzanma saldırıları G.attack içindedir (G.attack.tavan(), G.attack.kapi()); önce haber verir, uzaklaşmayanı yakalarlar. Ortam olaylarını (sönen lamba, tekleyen fener, aralanan kapı) G.haunt yönetir.
 - js/story.*.js bölümleri, olayları ve ilerlemeyi tanımlar.
 - js/prologue.*.js girişi (ev, kedi, sokak, otobüs) kurar. js/chapter2.*.js Bölüm 2'nin GPT tarafından yazılan metnini ve mekânını içerir.
+- js/phone.*.js Arda'nın telefonunu içerir: bölümlere göre mesajlar, açılmayan YouTube, Yılan ve FlyBird. Açıkken oyun durur (G.state 'phone').
 - js/chapter3.*.js Bölüm 3'ün GPT tarafından yazılan metnini, okul bodrumunu ve bakılmadığında yürüyen yaratığı (prey) içerir.
 - js/build.*.js ve js/textures.*.js ortamları ve nesneleri oluşturur.
 - vendor/ Three.js ve lisansını içerir. MP3 dosyaları, görseller, yazı tipleri, grip-01.bin, fragman.mp4 ve fragman.vtt oyunun yerel kaynaklarıdır.

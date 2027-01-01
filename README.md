@@ -13,6 +13,8 @@ Tarayıcıda oynanan, Türkçe, birinci şahıs 3B korku oyunu. Paranormal içer
 | Fener / pil değiştir | F / R | Fener / Pil |
 | Kamera | C ya da sağ tık | Kamera |
 | İncele | E | İncele |
+| Eğil / kalk | X | Eğil |
+| Arda'nın telefonu | T | Telefon |
 | Belgeler | Tab | Belgeler |
 
 
