@@ -98,7 +98,7 @@ gl_FragColor=vec4(vec3(clamp(1.-o/14.*2.3,0.,1.)),1.);}`, { d: { value: null }, 
 const ZOR = {
   kolay: { ad: 'Kolay', sik: .5, sure: 1.3, hiz: -.3, sayma: .85, pil: .7, kapi: .25, not: 'Yaratık seyrek saldırır, kaçmak için daha çok vaktin olur.' },
   normal: { ad: 'Normal', sik: 1, sure: 1, hiz: 0, sayma: 1, pil: 1, kapi: .4, not: 'Oyunun asıl dengesi.' },
-  kabus: { ad: 'Kabus', sik: 2.2, sure: .8, hiz: .1, sayma: 1.1, pil: 1.4, kapi: 1, not: 'Yaratık iki kat sık saldırır, daha hızlıdır. Pilin çabuk biter.' },
+  kabus: { ad: 'Kabus', sik: 2.2, sure: .8, hiz: .1, sayma: 1.1, pil: 1.4, kapi: 1, not: 'Yaratık iki kat sık saldırır, daha hızlıdır. Baştan sona bitirene gizli bir kaset var.' },
 };
 Object.defineProperty(G, 'Z', { get: () => ZOR[G.opt.zor] || ZOR.normal });
 
@@ -203,7 +203,7 @@ G.ent = {
   mode:'off', t:0, lit:0,
   show(x,z,y=0,face=true) {
     const e=E3.ent;
-    e.visible=true; e.position.set(x,y,z);
+    e.userData.armsOnly(false);e.visible=true; e.position.set(x,y,z);
     e.rotation.set(0,e.rotation.y,0,'YXZ');e.userData.reach=0;
     if(face)this.face();
     e.userData.grab=0;e.userData.onSnap=()=>{if(G.state!=='play'||G.dying||this.still)return;const q=e.position,X=q.x-G.pos.x,Z=q.z-G.pos.z,D=Math.max(1,Math.hypot(X,Z));if(D<14)SND.crack(.5/(1+D*.16),.9*(X*Math.cos(G.yaw)-Z*Math.sin(G.yaw))/D)};

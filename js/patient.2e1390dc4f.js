@@ -238,6 +238,8 @@ const Patient=(()=>{
       }
       m.red.emissiveIntensity=.8+.35*sin(t*7.3)*sin(t*2.9)+1.5*hit;
     };
+    // Yalnızca kollar: gizli kasette kamerayı tutan o.
+    root.userData.armsOnly=v=>{const keep=new Set(arms.map(a=>a[1]));for(const c of body.children)c.visible=!v||keep.has(c);for(const [,l] of legs)l.visible=!v};
     root.userData.tick(0);return root;
   }
   return {preload,make};
