@@ -308,7 +308,7 @@ const DIALOGUE = (() => {
     const ticket=serial;
     const a=active={text,ghost};
     const entry=lines[text];
-    if(!entry){nativeSpeech(a);return;}
+    if(!entry){active=null;return;} // Kaydı olmayan replik yalnızca altyazıdır.
     const when=SND.context.currentTime;
     const [id,start,end]=entry;
     const bank=await load(id);

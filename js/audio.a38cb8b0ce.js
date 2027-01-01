@@ -6,8 +6,9 @@ const SND = (() => {
   let talon = 0, foot = 0, lastCry = -10, cry = 0;
   const clips = ['boot','rush','faint','sole0','sole1','sole2','sole3','weight','wail'];
   // Long recordings are decoded on chapter load. Short effects have procedural fallbacks.
-  const rooms={hastane:'ward',okul:'hall',ev:'rain'};
-  const banks={hastane:['jingle'],okul:['giggle','schoolbell','chalk'],ev:['groan']};
+  const rooms={giris:'rain',hastane:'ward',okul:'hall',ev:'rain',bolum2:'ward'};
+  const hums=new Map();
+  const banks={giris:['jingle'],bolum2:['chalk'],hastane:['jingle'],okul:['giggle','schoolbell','chalk'],ev:['groan']};
   const common=['gills','talon0','talon1','talon2','bellow','screech','pant','rasp','shriek','rage','impact','hinge','groan','page','folder','handle','shut','bolt','switch','jingle','pursuit'];
   const pending=new Map(), layers=new Map();
   let chapter, room, ambience=0, music=true, clock=0, effort=0, tension=0;
@@ -74,6 +75,7 @@ const SND = (() => {
   }
   function reset(){
     for(const id of layers.keys())stopLayer(id);
+    for(const h of hums.values())h.g.gain.setTargetAtTime(0,c.currentTime,.2);
     effort=clock=hbT=ambience=tension=0;lastCry=lastSting=-5;
   }
   function mix(){
@@ -270,6 +272,63 @@ const SND = (() => {
       S.sample('switch',.27,-.12,on?.76:.63,.06);
       S.n({f:on?430:1700,f2:on?1900:370,type:'bandpass',d:.32,v:.11,q:4,r:.1});
       S.beep(on?2050:1140);
+    },
+    // Süren sesler: kedi mırlaması, otobüs motoru, pencereye vuran yağmur.
+    hum(kind,v,tc=.35){
+      if(!c)return;
+      let h=hums.get(kind);
+      if(!h){
+        if(!v)return;
+        const g=c.createGain(),f=c.createBiquadFilter();g.gain.value=0;f.type='lowpass';
+        const nz=c.createBufferSource();nz.buffer=noise;nz.loop=true;nz.connect(f);
+        const osc=(type,fr,gain,to)=>{const o=c.createOscillator(),a=c.createGain();o.type=type;o.frequency.value=fr;a.gain.value=gain;o.connect(a);a.connect(to);o.start();return o};
+        if(kind==='purr'){
+          f.frequency.value=420;const am=c.createGain();am.gain.value=.5;f.connect(am);am.connect(g);
+          osc('sine',25.5,.5,am.gain);osc('triangle',25.5,.22,g);osc('sine',.42,.2,g.gain);
+        }else if(kind==='bus'){
+          f.frequency.value=230;f.Q.value=.9;f.connect(g);
+          const lp2=c.createBiquadFilter();lp2.type='lowpass';lp2.frequency.value=170;lp2.connect(g);
+          for(const [q,a] of [[38,.5],[38.6,.4],[76.5,.2],[114,.1]])osc('sawtooth',q,a,lp2);
+          osc('sine',7.1,.1,g.gain);
+        }else{f.type='bandpass';f.frequency.value=2600;f.Q.value=.35;f.connect(g);}
+        nz.start();g.connect(effects);h={g};hums.set(kind,h);
+      }
+      h.g.gain.setTargetAtTime(v,c.currentTime,tc);
+    },
+    ping(){for(const [f,at] of [[1174,0],[1568,.13]]){S.o({f,d:.5,v:.10,at,r:.3});S.o({f:f*2,d:.3,v:.03,at,r:.3})}},
+    cloth(){for(let i=0;i<5;i++)S.n({f:900+Math.random()*900,f2:400,type:'bandpass',q:.5,d:.3,a:.1,v:.13,at:i*.16,r:.1})},
+    air(){S.n({f:5200,f2:1800,type:'bandpass',q:.5,d:.9,a:.02,v:.34,r:.2});S.n({f:300,d:.25,v:.3,at:.75,r:.2})},
+    brake(){S.n({f:2600,f2:1500,type:'bandpass',q:9,d:1.5,a:.3,v:.16,r:.4});S.o({f:1480,f2:1130,d:1.3,a:.3,v:.012,type:'sawtooth',r:.4});S.air()},
+    meow(v=.2){
+      if(!c)return;
+      const t=c.currentTime,d=.52+Math.random()*.2,g=c.createGain(),p=.94+Math.random()*.14;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.09);g.gain.setValueAtTime(v*.85,t+d*.6);g.gain.exponentialRampToValueAtTime(.0005,t+d);
+      const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(430*p,t);o.frequency.linearRampToValueAtTime(690*p,t+d*.3);o.frequency.linearRampToValueAtTime(470*p,t+d);
+      for(const [f0,f1,f2,q,a] of [[500,1150,620,4,1],[1700,2500,1900,7,.5],[3300,3700,3300,8,.16]]){const f=c.createBiquadFilter(),a2=c.createGain();f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+d*.4);f.frequency.linearRampToValueAtTime(f2,t+d);a2.gain.value=a;o.connect(f);f.connect(a2);a2.connect(g)}
+      g.connect(out);const s=c.createGain();s.gain.value=.16;g.connect(s);s.connect(rev);o.start(t);o.stop(t+d+.05);
+    },
+    // Vuruştan hemen önceki boşluk: bütün ortam bir anda susar.
+    hush(d=.35){
+      if(!c)return;
+      const g=beds.gain,t=c.currentTime;
+      g.cancelScheduledValues(t);g.setTargetAtTime(.02,t,.03);
+      g.setTargetAtTime(playing?1:0,t+d,.5);
+    },
+    // Ani korkutma: çarpma, çığlık, alt frekans düşüşü, ardından kulak çınlaması.
+    hit(v=.9,pan=0,kind='rage'){
+      if(!c)return;
+      lastSting=lastCry=c.currentTime;
+      const r=()=>.95+Math.random()*.1;
+      S.sample('impact',v,0,1.12*r());
+      S.sample('screech',v*.9,pan*.5,1.18*r(),.1);
+      S.sample('bellow',v*.85,-pan*.5,1.3*r(),.12);
+      S.sample(kind,v*.7,pan,1.12*r(),.15);
+      S.sample('rush',v*.8,pan,1.25);
+      for(const f of [392,415,554,587])S.o({f:f*2,f2:f*1.86,d:.5,v:v*.07,type:'sawtooth',pan,r:.35});
+      S.n({f:5200,f2:600,type:'bandpass',q:.6,d:.4,v:v*.7,r:.3});
+      S.o({f:128,f2:24,d:1.25,v:v*.75,r:.2});
+      S.o({f:5900,d:2.6,a:.25,at:.35,v:.016,r:0});
+      for(let i=0;i<5;i++)S.o({f:82,f2:38,d:.2,v:.26-i*.035,at:.75+i*.48,r:0});
     },
     sting(v=.5) {
       if(!c||c.currentTime-lastSting<.57)return;

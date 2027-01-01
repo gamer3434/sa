@@ -25,9 +25,10 @@ Claude Code kullanıyorsan çıkarılan klasörde terminali aç ve `claude` yaz.
 - index.html ve style.*.css menüleri ve ekran kontrollerini tanımlar.
 - js/main.*.js ana döngüyü, belgeleri, G.apparition ve G.caught sahnelerini yönetir.
 - js/engine.*.js hareketi, görüşü, ışığı, yol bulmayı (NAV) ve takibi yönetir.
-- js/patient.*.js Karalama figürünün (kalem çizgilerinden oluşan yaratık) ağını ve animasyonlarını oluşturur.
+- js/patient.*.js mor yaratığın ağını ve animasyonlarını oluşturur.
 - js/audio.*.js Web Audio efektlerini, js/dialogue.*.js Türkçe replikleri yönetir.
 - js/story.*.js bölümleri, olayları ve ilerlemeyi tanımlar.
+- js/prologue.*.js girişi (ev, kedi, sokak, otobüs) kurar. js/chapter2.*.js Bölüm 2'nin GPT tarafından yazılan metnini ve mekânını içerir.
 - js/build.*.js ve js/textures.*.js ortamları ve nesneleri oluşturur.
 - vendor/ Three.js ve lisansını içerir. MP3 dosyaları, görseller, yazı tipleri, grip-01.bin, fragman.mp4 ve fragman.vtt oyunun yerel kaynaklarıdır.
 

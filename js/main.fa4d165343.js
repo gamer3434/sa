@@ -14,18 +14,20 @@
   G.doc = id => new Promise(r => { const isNew = !G.docs.includes(id); if (isNew) G.docs.push(id); SND.paper(); enter('doc'); show('doc'); paint(id); $('paper').scrollTop = 0; $('paper').focus({preventScroll:true}); const k = tok; resolveUI = () => { resolveUI = null; show('doc', false); if (k !== tok) return; resume(); if (isNew) G.note(DOCS[id].mem ? `Anı bulundu ${MEM()}/3` : 'Belge kaydedildi'); r(); }; }); const closeDoc = () => { if (G.state === 'doc' && resolveUI) { SND.paper(true); resolveUI(); } else if (G.state === 'arch') { SND.paper(true); show('doc', false); show('arch'); $('docX').textContent = 'Kapat'; } };
   $('docX').onclick = e => { e.stopPropagation(); closeDoc(); }; $('doc').onclick = e => { if (e.target.id === 'doc') closeDoc(); };
   let pick = null; G.choice = (q, o) => new Promise(r => { const k = tok; enter('choice'); $('cq').textContent = q; const b = $('copts'); b.textContent = ''; pick = i => { if (i >= o.length || !pick) return; pick = null; SND.click(); show('choice', false); resume(); k === tok && r(i); }; o.forEach((t, i) => { const e = document.createElement('button'); e.textContent = (G.touch ? '' : i + 1 + '. ') + t; e.onclick = () => pick && pick(i); b.append(e); }); show('choice'); });
-  let dial = [0, 0, 0], lockR = null; const drawDial = () => { $('dials').innerHTML = dial.map((v, i) => `<div><button data-i="${i}" data-d="1" aria-label="Artır">▲</button><output>${v}</output><button data-i="${i}" data-d="9" aria-label="Azalt">▼</button></div>`).join(''); }; $('dials').onclick = e => { const b = e.target.closest('button'); if (!b) return; dial[b.dataset.i] = (dial[b.dataset.i] + +b.dataset.d) % 10; SND.dial(); b.parentNode.querySelector('output').textContent = dial[b.dataset.i]; }; G.combo = code => new Promise(r => { dial = [0, 0, 0]; SND.dial(); drawDial(); enter('lock'); show('lock'); lockR = v => { if (v) SND.unlock(); lockR = null; show('lock', false); resume(); r(v); }; $('lockGo').onclick = () => lockR && lockR(dial.join('') === code); $('lockX').onclick = () => { if (lockR) { SND.click(); lockR(null); } }; });
+  let dial = [0, 0, 0], lockR = null; const drawDial = () => { $('dials').innerHTML = dial.map((v, i) => `<div><button data-i="${i}" data-d="1" aria-label="Artır">▲</button><output>${v}</output><button data-i="${i}" data-d="9" aria-label="Azalt">▼</button></div>`).join(''); }; $('dials').onclick = e => { const b = e.target.closest('button'); if (!b) return; dial[b.dataset.i] = (dial[b.dataset.i] + +b.dataset.d) % 10; SND.dial(); b.parentNode.querySelector('output').textContent = dial[b.dataset.i]; }; G.combo = (code, title = '048 numaralı dolap') => new Promise(r => { $('lockT').textContent = title; dial = [0, 0, 0]; SND.dial(); drawDial(); enter('lock'); show('lock'); lockR = v => { if (v) SND.unlock(); lockR = null; show('lock', false); resume(); r(v); }; $('lockGo').onclick = () => lockR && lockR(dial.join('') === code); $('lockX').onclick = () => { if (lockR) { SND.click(); lockR(null); } }; });
   // ---- Bölüm yükleme ----
   const tips = ['Işık Karalama\'yı uzaklaştırır. Fenerini üstünde tut.', 'Bazı yazılar yalnızca kameranın ekranında görünür.', 'Üç anıyı da bulan biri, finalde fazladan bir seçenek görür.', 'Pil azaldığında fener titrer. Yedek pili takmayı unutma.', 'Kamera açıkken koşamazsın.'];
   const tick = () => new Promise(r => setTimeout(r, 20)), prog = (t, p) => { $('ltxt').textContent = t; $('lbar').firstElementChild.style.width = p * 100 + '%'; };
   const saveState = ch => store.set('save', { ch, docs: G.docs, ev: G.ev, flags: G.flags, spare: G.spare, bat: G.bat, time: G.playTime });
   function tvScene() { if (E3.tvs) return; const s = new THREE.Scene(); s.background = new THREE.Color(0); s.fog = new THREE.FogExp2(0x050a09, .07); const b = new Builder(); b.wall('z', 1.95, -18, 3, [{ c: -4, w: 1.1, type: 'door', dead: 1, transom: 1 }, { c: -10, w: 1.1, type: 'door', dead: 1, transom: 1 }]); b.wall('z', -1.95, -18, 3, [{ c: -7, w: 1.1, type: 'door', dead: 1, transom: 1 }]); b.wall('x', -18, -1.95, 1.95, [{ c: 0, w: 2.4, h: 2.5, sill: .1, type: 'window', glow: 'moonhi', bars: 5 }]); b.floor(-1.95, -18, 1.95, 3, 'floor'); b.ceil(-1.95, -18, 1.95, 3, 'plaster'); P.pipes(b, -1.15, 3, -18); b.lamp(0, 3, -6); b.lamp(0, 3, -13); b.flush(); s.add(b.root); s.add(new THREE.HemisphereLight(0x9fc0bb, 0x3a3226, .25)); for (const z of [-2, -6, -13]) { const l = new THREE.PointLight(0xfff0cc, z === -2 ? 3 : 7, 9, 1.6); l.position.set(0, 2.6, z); s.add(l); } const a = MODELS.arda(); s.add(a); const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: E3.hand.userData.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true })); gl.scale.setScalar(.7); gl.position.set(-.12, 1.15, .42); a.add(gl); const e = MODELS.shadow(); s.add(e); const cam = new THREE.PerspectiveCamera(50, 4 / 3, .1, 40); let t = 0; E3.tvs = { scene: s, cam, tick(dt) { t += dt; const q = (t % 14) / 14, z = -8.5 + q * 6; a.position.set(.2 + Math.sin(t * 5) * .02, Math.abs(Math.sin(t * 5)) * .03, z); e.position.set(-.35, 0, z - 2.9 + q * 1.5); e.userData.tick(G.t,.53); e.visible = t > 3.2; cam.position.set(.1, 1.75, z + 3.6); cam.rotation.set(-.08, 0, Math.sin(t * .7) * .01); } }; E3.tvs.tick(0); }
   async function load(ch, fresh) {
-    const my = ++tok; $('fade').style.transition=''; G.noise=0;G.dying=0; enter('load'); cur=null; el.sub.textContent=''; DIALOGUE.preload(ch); SND.chapter(ch); G.stalk = null; SND.ambient(0); SND.tension(0); for (const u of UI) show(u, false); show('load'); show('menu', false); show('mail', false); show('end', false); $('ltip').textContent = tips[Math.random() * tips.length | 0]; $('fade').style.opacity = 1; prog('Hazırlanıyor', .03); await tick(); MODELS.preload(); TEX.init(); await Promise.race([Promise.all(['600 20px Oswald', '600 20px Caveat', '700 20px "Courier Prime"', '20px VT323'].map(f => document.fonts.load(f, 'ĞİŞğış'))), new Promise(r => setTimeout(r, 2500))]).catch(() => { });
+    const my = ++tok; $('fade').style.transition=''; G.noise=0;G.dying=0; enter('load'); cur=null; el.sub.textContent=''; DIALOGUE.preload(ch); SND.chapter(ch); G.stalk = null; SND.ambient(0); SND.tension(0); for (const u of UI) show(u, false); show('load'); show('menu', false); show('mail', false); show('end', false); const tipsNow = ch === 'bolum2' ? CH2.ipuclari : tips; $('ltip').textContent = ch === 'giris' ? 'Uyarı: Bu oyunda ani yüksek sesler ve yanıp sönen ışıklar var. Kulaklık önerilir.' : tipsNow[Math.random() * tipsNow.length | 0]; $('fade').style.opacity = 1; prog('Hazırlanıyor', .03); await tick(); MODELS.preload(); TEX.init(); await Promise.race([Promise.all(['600 20px Oswald', '600 20px Caveat', '700 20px "Courier Prime"', '20px VT323'].map(f => document.fonts.load(f, 'ĞİŞğış'))), new Promise(r => setTimeout(r, 2500))]).catch(() => { });
     if (!E3.r) { prog('Kamera hazırlanıyor', .08); await tick(); E3.init(); } const def = LEVELS[ch], miss = def.need.filter(n => !TEX.has(n)); for (let i = 0; i < miss.length; i++) { prog('Mekân kuruluyor', .1 + .55 * i / miss.length); await tick(); TEX.get(miss[i]); } if (!E3.hand) { prog('Kamera hazırlanıyor', .68); await MODELS.preload(); E3.models(); }
     if (G.level) { E3.scene.remove(G.level.b.root); G.level.b.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const l of G.level.b.lamps) l.bulb.dispose(); } prog('Işıklar kuruluyor', .75); await tick();
-    const L = G.level = def; L.b = new Builder(); L.b.rnd = 4711; L.nv = []; L.up = null; Object.assign(G, { acts: [], anoms: [], zones: [], timers: [], subs: [], items: {}, phase: '', check: null, freeze: false, disturb: 0, selfie: 0, entNv: false, cam: false, camT: 0, light: true, glitchA: 0, stam: 1, tired: false, chasing: false, stalkT: 40, eerie: 12 + Math.random() * 9, dread: 0, clock: L.clock, shake: 0, lag: null, fear: 0 }); G.vel.set(0, 0, 0); for (const p of E3.pool) p.userData.l = null; G.ent.hide(); L.build(L.b); L.b.flush(); E3.scene.add(L.b.root); if (ch === 'ev') tvScene(); G.pos.set(L.spawn[0], 0, L.spawn[1]); G.yaw = L.spawn[2]; G.pitch = -.05; if (G.bat < .35) G.bat = .35; if (G.spare < 1) G.spare = 1; $('place').textContent = L.place; G.chapter = ch; if (fresh !== 'menu') { saveState(ch); $('mCont').disabled = false; }
-    prog('Kayıt başlıyor', .9); await tick(); L.start(); if (my !== tok) return; const hold = G.timers; G.timers = []; E3.scene.updateMatrixWorld(true); const nv = L.nv; for (const o of nv) o.visible = true; E3.ent.visible = true; E3.r.compile(E3.scene, E3.cam); if (E3.tvs) E3.r.compile(E3.tvs.scene, E3.tvs.cam); for (const o of nv) o.visible = false; E3.ent.visible = false; G.player(.016); E3.lights(.016); G.camT = 1; E3.render(); G.camT = 0; E3.render(); prog('Kayıt başlıyor', 1); G.timers = hold;
+    const L = G.level = def; L.b = new Builder(); L.b.rnd = 4711; L.nv = []; L.up = null; Object.assign(G, { acts: [], anoms: [], zones: [], timers: [], subs: [], items: {}, phase: '', check: null, freeze: false, disturb: 0, selfie: 0, entNv: false, cam: false, camT: 0, light: true, glitchA: 0, stam: 1, tired: false, chasing: false, stalkT: 40, eerie: 12 + Math.random() * 9, dread: 0, clock: L.clock, shake: 0, lag: null, fear: 0, unarmed: false, seated: false, black: 0 }); document.body.classList.remove('bare', 'cine'); $('lids').hidden = true; G.vel.set(0, 0, 0); for (const p of E3.pool) p.userData.l = null; G.ent.hide(); L.build(L.b); L.b.flush(); E3.scene.add(L.b.root); if (ch === 'ev') tvScene(); G.pos.set(L.spawn[0], 0, L.spawn[1]); G.yaw = L.spawn[2]; G.pitch = -.05; if (G.bat < .35) G.bat = .35; if (G.spare < 1) G.spare = 1; $('place').textContent = L.place; G.chapter = ch; if (fresh !== 'menu') { saveState(ch); $('mCont').disabled = false; }
+    prog('Kayıt başlıyor', .9); await tick(); L.start(); if (my !== tok) return; const hold = G.timers; G.timers = []; E3.scene.updateMatrixWorld(true); const nv = L.nv; for (const o of nv) o.visible = true; E3.ent.visible = true; E3.r.compile(E3.scene, E3.cam); if (E3.tvs) E3.r.compile(E3.tvs.scene, E3.tvs.cam); for (const o of nv) o.visible = false; G.player(.016); E3.lights(.016);
+    // Yaratığı bir kez görünmeden çiz: ilk korkutmada kare takılmasın.
+    { const f = G.fwd(), c = E3.cam.position; E3.ent.position.set(c.x + f.x * 2.5, c.y - 1.5, c.z + f.z * 2.5); for (const p of E3.pool) p.shadow.needsUpdate = true; E3.render(); } E3.ent.visible = false; for (const p of E3.pool) p.shadow.needsUpdate = true; G.camT = 1; E3.render(); G.camT = 0; E3.render(); prog('Kayıt başlıyor', 1); G.timers = hold;
     show('load', false); $('card').innerHTML = `<h2>${L.card[0]}</h2><p>${L.card[1]}</p>`; $('card').classList.add('on'); enter('play'); SND.opening(); G.freeze = true; await new Promise(r => setTimeout(r, G.fast ? 50 : 1450)); if (my !== tok) return; $('card').classList.remove('on'); $('fade').style.opacity = 0; G.freeze = false; if (!G.touch && !document.pointerLockElement) G.note('Bakmak için ekrana tıkla', 4);
   } G.load = load;
   G.next = ch => { G.freeze = true; $('fade').style.opacity = 1; SND.ambient(0); setTimeout(() => load(ch), 850); };
@@ -46,7 +48,8 @@
       G.ent.hide();
       $('fade').style.transition='none'; $('fade').style.opacity=1; SND.blackout();
       G.after(.82,() => { if (my !== tok) return; SND.recover(); G.dying = 0; $('fade').style.transition=''; G.fear = 0; G.vel.set(0, 0, 0); if (G.check) G.check(); else { G.pos.set(G.level.spawn[0], 0, G.level.spawn[1]); G.yaw = 0; G.stalkT = 60; G.bat = Math.max(.3, G.bat - .15); } G.freeze = false; $('fade').style.opacity = 0; G.say('Arda', 'Kayıt koptu... Hâlâ buradayım.', 2.4); }); }); };
-  G.finish = id => { $('fade').style.opacity = 1; SND.ambient(0); SND.tension(0); setTimeout(() => { tok++; G.ent.hide(); enter('end'); const f = store.get('ends', []); if (!f.includes(id)) f.push(id); store.set('ends', f); store.set('save', null); $('mCont').disabled = true; $('eName').textContent = ENDS[id][0]; $('eText').textContent = ENDS[id][1]; $('eStat').textContent = `Kaydedilen olay ${G.ev.length}/${ANOM_N}. Belgeler ${G.docs.length}/${Object.keys(DOCS).length}. Anılar ${MEM()}/3. Bulunan sonlar ${f.length}/4. Süre ${Math.max(1, Math.round(G.playTime / 60))} dk.`; show('end'); G.end = id; }, 1200); }; const ANOM_N = 12;
+  const docTotal = () => Object.values(DOCS).filter(d => !!d.two === (G.chapter === 'bolum2')).length;
+  G.finish = id => { $('fade').style.opacity = 1; SND.ambient(0); SND.tension(0); setTimeout(() => { tok++; G.ent.hide(); enter('end'); const f = store.get('ends', []); if (!f.includes(id)) f.push(id); store.set('ends', f); store.set('save', null); $('mCont').disabled = true; $('eName').textContent = ENDS[id][0]; $('eText').textContent = ENDS[id][1]; const two = G.chapter === 'bolum2'; $('eQ').textContent = two ? '“BU KEZ KİMSE SAYMIYOR.”' : '“ARDA\'NIN HİKÂYESİ DAHA YENİ BAŞLIYOR...”'; $('eCh2').hidden = two; $('eStat').textContent = `Kaydedilen olay ${G.ev.length}/${two ? CH2.events : 12}. Belgeler ${G.docs.length}/${docTotal()}. Anılar ${MEM()}/3. Bulunan sonlar ${f.length}/${Object.keys(ENDS).length}. Süre ${Math.max(1, Math.round(G.playTime / 60))} dk.`; show('end'); G.end = id; }, 1200); }; 
   // ---- Döngü ----
   let last = 0, acc = 0, fc = 0, curAct = null, cur = null, sT = 0; const el = { act: $('act'), sub: $('sub'), tc: $('tc'), bat: $('bat'), sp: $('spare'), tr: $('track'), ring: $('ring'), tn: $('trackn') }, set = (e, t) => { if (e._t !== t) { e._t = t; e.textContent = t; } };
   const los2 = (a, b) => { const m = G.sees; return m(b); };
@@ -54,6 +57,9 @@
     G.t += dt; if (G.state === 'play') {
       G.playTime += dt; G.clock += dt; for (const t of [...G.timers]) if ((t.t -= dt) <= 0) { G.timers.splice(G.timers.indexOf(t), 1); t.f(); if (G.state !== 'play') return; }
       G.dread = Math.max(0, G.dread - dt);
+      G.black = Math.max(0, (G.black || 0) - dt);
+      document.body.classList.toggle('cine', !!G.freeze && !G.dying && G.clock - G.level.clock > 2);
+      if (!G.freeze && !G.chasing && !cur && G.ent.mode === 'off' && (!G.phase || G.phase === 'foto') && Math.abs(G.vel.x) + Math.abs(G.vel.z) > .5 && (ambushT -= dt) <= 0) ambushT = G.ambush() ? 55 + Math.random() * 60 : 3;
       if (!G.freeze && !G.chasing && G.ent.mode==='off' && !cur && G.phase !== 'final' && (G.eerie -= dt) <= 0) {
         G.eerie = 23 + Math.random() * 28;
         const dir = Math.random() < .5 ? -.87 : .87;
@@ -104,26 +110,31 @@
     G.scare(x,z,y,t=>{
       if(allowed&&!allowed())return G.ent.vanish(true);
       if(start===undefined){
-        if(t>window)return G.ent.vanish(true);
         if(t<delay)return;
+        if(t>window){
+          // Oyuncu bakmadıysa sahne boşa gitmez: baktığı yerde belirir.
+          const o=E3.cam.position,f=G.fwd().setY(0).normalize(),far=G.ray(o,f,3.4,false)-.35;
+          if(far<1.1||G.freeze)return G.ent.vanish(true);
+          x=G.pos.x+f.x*far;z=G.pos.z+f.z*far;y=G.pos.y;E3.ent.position.set(x,y,z);
+          E3.cam.updateMatrixWorld();
+        }
         const head=G.ent.head(), frame=head.clone().project(E3.cam);
-        if(frame.z<0||frame.z>1||Math.abs(frame.x)>.85||Math.abs(frame.y)>.94||!G.sees(head))return;
+        if(frame.z<0||frame.z>1||Math.abs(frame.x)>.85||Math.abs(frame.y)>.94||!G.sees(head)){if(t>window)G.ent.vanish(true);return}
         start=t;E3.ent.visible=true;
         // Commit to a world-space landing point so the player can dodge.
         const dx=x-G.pos.x,dz=z-G.pos.z,d=Math.hypot(dx,dz);
-        const stop=Math.min(d,calm?1.12:.79)/Math.max(d,.001);
+        const stop=Math.min(d,calm?1.12:.66)/Math.max(d,.001);
         landing=V3(G.pos.x+dx*stop,y+.095,G.pos.z+dz*stop);
-        SND.rush(volume*1.1,pan);
-        SND.sting(volume*.69);
-        SND.scream(volume,pan,cry||'rage');
-        if(!calm)G.shake=.12;
+        SND.hit(calm?volume:Math.min(1,volume*2.1),pan,cry||'rage');
+        if(!calm){G.shake=.42;G.glitch(.16,.12)}
       }
       if(t-start>=duration){
         G.ent.vanish(true);
+        G.black=calm?.12:.3;G.fear=1;
         if(depart)depart();
         return;
       }
-      const f=THREE.MathUtils.smootherstep((t-start)/duration,0,.77);
+      const f=THREE.MathUtils.smootherstep((t-start)/duration,0,calm?.77:.42);
       const p=E3.ent.position;
       p.set(x,y,z).lerp(landing,f);
       p.y+=(calm?.025:.118)*Math.sin(Math.PI*f);
@@ -132,12 +143,35 @@
     });
     E3.ent.visible=false;
   };
+  // Yazılı sahnelerin arasındaki belirsiz tehdit. Çoğu zaman yalnızca uzakta durur, bazen üstüne atılır.
+  let ambushT=70;
+  G.ambush=(lunge=Math.random()<.4)=>{
+    const o=E3.cam.position,f=G.fwd().setY(0).normalize(),far=Math.min(lunge?3.6:8.5,G.ray(o,f,10,false)-.5);
+    if(far<(lunge?1.5:3.2))return false;
+    const x=G.pos.x+f.x*far,z=G.pos.z+f.z*far;
+    SND.hush(.5);G.black=.42;SND.flick();
+    G.after(.4,()=>{
+      if(G.state!=='play'||G.freeze||G.chasing||G.ent.mode!=='off')return;
+      if(lunge)return G.apparition(x,z,G.pos.y,{duration:.46,window:.5,volume:.46,cry:Math.random()<.5?'rage':'shriek'});
+      SND.sting(.42);
+      G.scare(x,z,G.pos.y,t=>{
+        if(t<.62)return .1;
+        G.ent.vanish(true);G.black=.35;SND.flick();SND.whisper(Math.random()-.5);
+      });
+    });
+    return true;
+  };
+  let trial = null, capped = 0;
   const loop = now => { requestAnimationFrame(loop); const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (!E3.r || !G.level || ['menu', 'load', 'mail', 'end', 'off'].includes(G.state)) return; G.step(dt); if (G.state === 'load') return; E3.fr++; E3.lights(dt); E3.render();
-    if (G.opt.gfx === 'auto' && raw < .5) { acc += raw; if (++fc === 50) { const a = acc / 50; fc = acc = 0; const s = G.scale; if (a > .026) G.scale = Math.max(.5, s - .12); else if (a < .0172 && s < 1) G.scale = Math.min(1, s + .05); if (s !== G.scale && Math.abs(s - G.scale) > .001) E3.size(); } } }; requestAnimationFrame(loop);
+    if (G.opt.gfx === 'auto' && raw < .5) { acc += raw; if (++fc === 50) { const a = acc / 50; fc = acc = 0; const s = G.scale;
+        // Çözünürlük düşürmek hızlandırmadıysa sınır ekran ya da tarayıcıdır: netliği geri ver ve orada kal.
+        if (trial) { if (a > trial.a * .9) { G.scale = trial.s; capped = trial.a * 1.2; } trial = null; }
+        else if (a > Math.max(.026, capped)) { trial = { a, s }; G.scale = Math.max(.6, s - .14); if (G.scale === s) trial = null; }
+        else if (a < .0172 && s < 1) G.scale = Math.min(1, s + .05); if (s !== G.scale && Math.abs(s - G.scale) > .001) E3.size(); } } }; requestAnimationFrame(loop);
   // ---- Eylemler ----
   const doAct = () => { const a = curAct; if (!a || G.state !== 'play' || G.freeze) return; if (a.fn) { if (a.when && !a.when()) return; if (a.once) { const i = G.acts.indexOf(a); if (i < 0) return; G.acts.splice(i, 1); } curAct = null; a.fn(); return; } if (a.dead) { SND.locked(); return; } if (a.lock && !G.items[a.lock]) { SND.locked(); a.onLocked && a.onLocked(); return; } if (a.lock) SND.unlock(); else SND.dial(); a.lock = null; a.want = a.want > .5 ? 0 : 1; SND.creak(.25); if (a.want && a.onOpen) a.onOpen();
-    if (!a.want) G.after(.6, () => SND.slam(.25)); }, doLight = () => { if (G.freeze) return; G.light = !G.light; SND.flashlight(G.light); }, doCam = () => { if (G.freeze) return; G.cam = !G.cam; SND.camera(G.cam); }, doBat = () => { if (G.spare < 1) return G.note('Yedek pil yok'); if (G.bat > .9) return G.note('Pil zaten dolu'); G.spare--; G.bat = 1; SND.click(); G.after(.2, () => SND.click()); G.note('Pil değiştirildi'); };
-  const arch = () => { if (G.state === 'arch') { if (!$('doc').hidden) closeDoc(); return resume(); } if (G.state !== 'play' || G.freeze) return; $('docCount').textContent = G.docs.length + ' / ' + Object.keys(DOCS).length;
+    if (!a.want) G.after(.6, () => SND.slam(.25)); }, doLight = () => { if (G.freeze || G.unarmed) return; G.light = !G.light; SND.flashlight(G.light); }, doCam = () => { if (G.freeze || G.unarmed) return; G.cam = !G.cam; SND.camera(G.cam); }, doBat = () => { if (G.unarmed) return; if (G.spare < 1) return G.note('Yedek pil yok'); if (G.bat > .9) return G.note('Pil zaten dolu'); G.spare--; G.bat = 1; SND.click(); G.after(.2, () => SND.click()); G.note('Pil değiştirildi'); };
+  const arch = () => { if (G.state === 'arch') { if (!$('doc').hidden) closeDoc(); return resume(); } if (G.state !== 'play' || G.freeze) return; $('docCount').textContent = G.docs.length + ' / ' + docTotal();
     const b = $('alist'); b.textContent = G.docs.length ? '' : 'Henüz belge bulmadın.'; for (const d of G.docs) { const e = document.createElement('button'); e.textContent = DOCS[d].t + (DOCS[d].mem ? ' (anı)' : ''); e.onclick = () => { SND.paper(); show('arch', false); show('doc'); paint(d); $('paper').scrollTop = 0; $('paper').focus({preventScroll:true}); $('docX').textContent = 'Belgelere dön'; }; b.append(e); } enter('arch'); show('arch'); }; $('archX').onclick = arch;
   const pause = () => { if (G.state !== 'play') return; enter('pause'); show('pause'); }; $('pGo').onclick = resume; $('pMenu').onclick = () => { tok++; cur = null; for (const u of UI) show(u, false); SND.ambient(0); SND.tension(0); enter('menu'); show('menu'); $('fade').style.opacity = 0; $('card').classList.remove('on'); }; $('pChk').onclick = () => { const s = store.get('save'); start(s || { ch: G.chapter }); };
   document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { if (G.state === 'play') held = true; else unlockP(); } else if (held && G.state === 'play' && !G.touch) { held = false; pause(); } }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -274,8 +308,16 @@
     syncMusic();
   } else label(false);
   const full = () => { if (!G.touch) return; const d = document.documentElement; try { const p = d.requestFullscreen && d.requestFullscreen(); p && p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } catch (e) { } };
-  const start = (s, fresh) => { cur = null; $('sub').textContent = ''; Object.assign(G, { docs: s.docs || [], ev: s.ev || [], flags: s.flags || {}, spare: s.spare ?? 1, bat: s.bat ?? 1, playTime: s.time || 0 }); load(s.ch || 'hastane').catch(e => { console.error(e); prog('Oyun açılamadı. Tarayıcın WebGL 2 desteklemiyor olabilir.', 0); }); }; G.start = start;
-  $('mPlay').onclick = () => { SND.init(); SND.setVol(G.opt.vol); SND.click(); full(); show('menu', false); show('mail'); G.state = 'mail'; }; $('mailGo').onclick = () => { lockP(); start({}); }; $('mCont').disabled = !store.get('save'); $('mCont').onclick = () => { SND.init(); SND.setVol(G.opt.vol); full(); lockP(); start(store.get('save')); }; $('mCred').onclick = () => { $('crEnd').textContent = store.get('ends', []).length + '/4'; show('cred'); }; $('credX').onclick = () => show('cred', false); $('mQuit').onclick = () => { window.close(); show('menu', false); show('off'); }; $('offX').onclick = () => { show('off', false); show('menu'); }; $('eGo').onclick = () => { show('end', false); enter('menu'); show('menu'); $('fade').style.opacity = 0; };
+  const start = (s, fresh) => { cur = null; $('sub').textContent = ''; Object.assign(G, { docs: s.docs || [], ev: s.ev || [], flags: s.flags || {}, spare: s.spare ?? 1, bat: s.bat ?? 1, playTime: s.time || 0 }); load(s.ch || 'giris').catch(e => { console.error(e); prog('Oyun açılamadı. Tarayıcın WebGL 2 desteklemiyor olabilir.', 0); }); }; G.start = start;
+  const firstMail = $('mailBody').innerHTML; let mailR = null;
+  const fillMail = kind => { const two = kind === 'iki'; $('mailTime').textContent = '02.17'; $('mailBody').innerHTML = two ? `<h2>${CH2.eposta.konu}</h2><p class="from">Kimden: ${CH2.eposta.kimden}<br>Kime: Arda Yılmaz</p>` + CH2.eposta.paragraflar.map(p => `<p>${p}</p>`).join('') : firstMail; $('mailGo').textContent = two ? CH2.eposta.dugme : 'Bilgisayarı kapat'; };
+  // Oyun içindeki bilgisayarda e-posta okuma
+  G.mail = kind => new Promise(r => { const k = tok; SND.click(); fillMail(kind); enter('mail'); show('mail'); mailR = () => { mailR = null; show('mail', false); if (k === tok) { resume(); r(); } }; });
+  const begin = ch => { SND.init(); SND.setVol(G.opt.vol); SND.click(); full(); };
+  $('mPlay').onclick = () => { begin(); lockP(); start({ ch: 'giris' }); };
+  const chapter2 = () => { begin(); show('menu', false); show('end', false); fillMail('iki'); show('mail'); G.state = 'mail'; $('fade').style.opacity = 0; };
+  $('mCh2').onclick = chapter2; $('eCh2').onclick = chapter2;
+  $('mailGo').onclick = () => { if (mailR) return mailR(); lockP(); start({ ch: 'bolum2' }); }; $('mCont').disabled = !store.get('save'); $('mCont').onclick = () => { SND.init(); SND.setVol(G.opt.vol); full(); lockP(); start(store.get('save')); }; $('mCred').onclick = () => { $('crEnd').textContent = store.get('ends', []).length + '/' + Object.keys(ENDS).length; show('cred'); }; $('credX').onclick = () => show('cred', false); $('mQuit').onclick = () => { window.close(); show('menu', false); show('off'); }; $('offX').onclick = () => { show('off', false); show('menu'); }; $('eGo').onclick = () => { show('end', false); enter('menu'); show('menu'); $('fade').style.opacity = 0; };
   const opt = () => { $('sSens').value = G.opt.sens; $('sVol').value = G.opt.vol; $('sSpeech').value=G.opt.speech; $('sFx').value=G.opt.fxLevel; $('sChase').value=G.opt.chaseLevel; $('sBri').value = G.opt.bri; $('sGfx').value = G.opt.gfx; show('set'); }; $('mSet').onclick = opt; $('pSet').onclick = opt; $('setX').onclick = () => show('set', false); for (const [i, k] of [['sSens', 'sens'], ['sVol', 'vol'], ['sSpeech','speech'],['sFx','fxLevel'],['sChase','chaseLevel'], ['sBri', 'bri']]) $(i).oninput = e => { G.opt[k] = +e.target.value; if (k === 'vol') SND.setVol(G.opt.vol); if(k==='speech') DIALOGUE.setVolume(G.opt.speech); if(k==='fxLevel'||k==='chaseLevel') SND.balance(G.opt.fxLevel,G.opt.chaseLevel); store.set('opt', G.opt); }; $('sGfx').onchange = e => { G.opt.gfx = e.target.value; store.set('opt', G.opt); if (E3.r) { E3.quality(); $('gfxHint').hidden = E3.initialQuality === G.opt.gfx; } };
   // kapak efektleri: yağmur, sis, titreyen kapı ışığı
   const fx = $('fx'), g = fx.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches; const drops = Array.from({ length: 65 }, () => [Math.random(), Math.random(), .4 + Math.random() * .6]); let ft = 0; const cover = n => { requestAnimationFrame(cover); if (G.state !== 'menu' || $('menu').hidden || calm) return; if (n - ft < 33) return; ft = n; const W = fx.width = Math.min(1100, fx.clientWidth || 800), H = fx.height = Math.round(W * innerHeight / innerWidth); g.strokeStyle = 'rgba(170,190,200,.17)'; g.lineWidth = 1; g.beginPath(); for (const d of drops) { d[1] += .001 * d[2]; d[0] -= .00032 * d[2]; if (d[1] > 1) { d[1] = -.05; d[0] = Math.random() * 1.1; } const x = d[0] * W, y = d[1] * H; g.moveTo(x, y); g.lineTo(x - .3 * d[2], y + 1.5 * d[2]); } g.stroke(); const k = Math.sin(n * .003) * Math.sin(n * .017) * Math.sin(n * .041); if (k > .25) { const q = g.createRadialGradient(W * .568, H * .66, 5, W * .568, H * .66, W * .16); q.addColorStop(0, 'rgba(0,0,0,.72)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(W * .38, H * .5, W * .38, H * .5); } for (let i = 0; i < 3; i++) { const x = ((n * .000016 * (i + 1) + i * .37) % 1.5 - .25) * W, q = g.createRadialGradient(x, H * .74, 0, x, H * .74, W * .3); q.addColorStop(0, 'rgba(150,165,170,.09)'); q.addColorStop(1, 'rgba(150,165,170,0)'); g.fillStyle = q; g.fillRect(0, H * .45, W, H * .55); } }; requestAnimationFrame(cover);

@@ -23,20 +23,30 @@ const E3 = {
     // toz
     const n = E3.q.dust, dp = new Float32Array(n * 3); for (let i = 0; i < dp.length; i++) dp[i] = Math.random() * 8; const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3)); E3.dust = new THREE.Points(dg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, o: { value: V3() }, fp: { value: V3() }, fd: { value: V3(0, 0, -1) }, on: { value: 1 }, px: { value: 1 } }, vertexShader: 'uniform float t,on,px;uniform vec3 o,fp,fd;varying float a;void main(){vec3 p=position+vec3(sin(t*.13+position.y*3.)*.4+t*.03,-t*.035+sin(t*.2+position.x)*.1,cos(t*.11+position.x*2.)*.4);p=mod(p-o+4.,8.)-4.+o;vec3 d=p-fp;float l=length(d);float c=smoothstep(.86,.985,dot(d/l,fd));a=(c*on*1.2/(1.+l*l*.35)+.012)*smoothstep(4.,2.6,l)*smoothstep(.25,.7,l);vec4 q=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=px*(3.+fract(position.x*7.)*5.)/max(.4,-q.z);}', fragmentShader: 'varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.95,.93,.8),a*smoothstep(.5,.05,d));}' })); E3.dust.frustumCulled = false; E3.scene.add(E3.dust);
     // son işlem
-    const T = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, ...o }); E3.rt = T(4, 4, { samples: E3.q.msaa }); E3.b0 = T(4, 4, { depthBuffer: false }); E3.b1 = T(4, 4, { depthBuffer: false }); E3.lcd = T(low ? 384 : 640, low ? 246 : 410); E3.tv = T(384, 288); E3.fs = new THREE.Scene(); E3.fsc = new THREE.Camera(); E3.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); E3.quad.frustumCulled = false; E3.fs.add(E3.quad); const sm = (f, u) => new THREE.ShaderMaterial({ vertexShader: VTX, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false });
+    const T = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, ...o }); E3.rt = T(4, 4, { samples: E3.q.msaa }); if (!low) { E3.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); E3.ao = T(4, 4, { depthBuffer: false }); } E3.b0 = T(4, 4, { depthBuffer: false }); E3.b1 = T(4, 4, { depthBuffer: false }); E3.lcd = T(low ? 384 : 640, low ? 246 : 410); E3.tv = T(384, 288); E3.fs = new THREE.Scene(); E3.fsc = new THREE.Camera(); E3.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); E3.quad.frustumCulled = false; E3.fs.add(E3.quad); const sm = (f, u) => new THREE.ShaderMaterial({ vertexShader: VTX, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false });
     E3.mDown = sm('varying vec2 vUv;uniform sampler2D a;uniform vec2 p;void main(){vec3 c=vec3(0.);for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2)c+=min(texture2D(a,vUv+vec2(i,j)*p).rgb,vec3(14.));c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.55,1.9,l),1.);}', { a: { value: null }, p: { value: new THREE.Vector2() } });
     E3.mBlur = sm('varying vec2 vUv;uniform sampler2D a;uniform vec2 d;void main(){vec3 c=texture2D(a,vUv).rgb*.1964;c+=(texture2D(a,vUv+d*1.41).rgb+texture2D(a,vUv-d*1.41).rgb)*.2969;c+=(texture2D(a,vUv+d*3.29).rgb+texture2D(a,vUv-d*3.29).rgb)*.0945;c+=(texture2D(a,vUv+d*5.18).rgb+texture2D(a,vUv-d*5.18).rgb)*.0104;gl_FragColor=vec4(c,1.);}', { a: { value: null }, d: { value: new THREE.Vector2() } });
-    E3.mFin = sm(`varying vec2 vUv;uniform sampler2D a,b;uniform float t,g,br,fear,asp;
+    E3.mFin = sm(`varying vec2 vUv;uniform sampler2D a,b,ao;uniform vec2 px;uniform float t,g,br,fear,asp,useAo;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 u=vUv,c=u-.5;float r=dot(c,c);u=.5+c*(1.-.055*(.5-r));
 float ln=floor(u.y*90.),T=floor(t*18.);if(g>0.){float q=h(vec2(ln,T));u.x+=(q-.5)*g*.22*step(1.-g*.7,h(vec2(ln*.31,T+3.)));u.y+=g*.02*sin(t*60.);}
 float ca=.00035+r*.0019+g*.014+fear*.002;vec3 o;o.r=texture2D(a,u+c*ca*2.).r;o.g=texture2D(a,u).g;o.b=texture2D(a,u-c*ca*2.).b;
-o+=texture2D(b,u).rgb*.46;o*=br*1.32;o=aces(o);float l=dot(o,vec3(.3,.59,.11));o=mix(vec3(l),o,1.04);o=mix(o*vec3(.90,1.04,1.0),o*vec3(1.04,1.0,.92),smoothstep(.05,.5,l));
+if(g<.05){vec3 m=(texture2D(a,u+vec2(px.x,0.)).rgb+texture2D(a,u-vec2(px.x,0.)).rgb+texture2D(a,u+vec2(0.,px.y)).rgb+texture2D(a,u-vec2(0.,px.y)).rgb)*.25;o=max(o+clamp(o-m,-.12,.12)*.55,0.);}
+if(useAo>.5){vec2 q=px*2.;float s=0.;for(int i=-1;i<=2;i++)for(int j=-1;j<=2;j++)s+=texture2D(ao,u+(vec2(i,j)-.5)*q).r;o*=mix(1.,s/16.,.85);}
+o+=texture2D(b,u).rgb*.46;o*=br*1.32;o=aces(o);float l=dot(o,vec3(.3,.59,.11));o=mix(vec3(l),o,1.06-fear*.42);o=mix(o*vec3(.90,1.04,1.0),o*vec3(1.04,1.0,.92),smoothstep(.05,.5,l));
 o=pow(max(o,0.),vec3(1./2.2));float v=1.-smoothstep(.12,.62,r*(1.+fear*.5))*.82;o*=v;
 float n=h(u*vec2(1311.,917.)+fract(t)*61.7);o+=(n-.5)*(.029+g*.32)*(1.15-l);o*=1.-.007*step(.5,fract(u.y*300.));
 if(g>.25){float s=h(vec2(floor(u.y*14.),T));o=mix(o,vec3(n),step(.86,s)*g*.7);}
-gl_FragColor=vec4(o,1.);}`, { a: { value: null }, b: { value: null }, t: { value: 0 }, g: { value: 0 }, br: { value: 1 }, fear: { value: 0 }, asp: { value: 1 } });
+gl_FragColor=vec4(o,1.);}`, { a: { value: null }, b: { value: null }, t: { value: 0 }, g: { value: 0 }, br: { value: 1 }, fear: { value: 0 }, asp: { value: 1 }, ao: { value: null }, useAo: { value: 0 }, px: { value: new THREE.Vector2() } });
+    E3.mAo = sm(`varying vec2 vUv;uniform sampler2D d;uniform mat4 pi,pr;uniform float t;
+vec3 P(vec2 u){vec4 q=pi*vec4(vec3(u,texture2D(d,u).r)*2.-1.,1.);return q.xyz/q.w;}
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+void main(){vec3 p=P(vUv);float z=-p.z;if(z<.75||z>26.){gl_FragColor=vec4(1.);return;}
+vec3 n=normalize(cross(dFdx(p),dFdy(p)));float a=h(gl_FragCoord.xy)*6.283,o=0.;
+for(int i=0;i<14;i++){float f=(float(i)+.5)/14.,g=a+float(i)*2.4;vec2 e=vec2(cos(g),sin(g))*sqrt(f)*.46/z*vec2(pr[0][0],pr[1][1])*.5;
+vec3 v=P(vUv+e)-p;float l=length(v);o+=max(0.,dot(n,v/max(l,.001))-.12)*smoothstep(.62,.12,l);}
+gl_FragColor=vec4(vec3(clamp(1.-o/14.*2.3,0.,1.)),1.);}`, { d: { value: null }, pi: { value: new THREE.Matrix4() }, pr: { value: new THREE.Matrix4() }, t: { value: 0 } });
     E3.mLcd = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 vUv;uniform sampler2D a;uniform float t,g,rec;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}void main(){vec2 u=vUv;u.x+=(h(vec2(floor(u.y*50.),floor(t*20.)))-.5)*g*.25;vec3 c=texture2D(a,u).rgb;float l=dot(c,vec3(.35,.5,.15));l=1.-exp(-l*3.4);l+=(h(vUv*vec2(413.,257.)+fract(t)*31.)-.5)*.16;l*=.9+.1*sin(vUv.y*620.);l*=1.-dot(vUv-.5,vUv-.5)*.9;vec3 o=vec3(.10,.95,.24)*l*1.05+vec3(.5,.7,.5)*pow(max(l,0.),4.);vec2 e=abs(vUv-.5);float fr=step(.40,e.x)*step(e.x,.412)*step(.28,e.y)*step(e.y,.40)+step(.39,e.y)*step(e.y,.40)*step(.33,e.x)*step(e.x,.412);o+=fr*.8;if(rec>.5&&fract(t*.9)>.4&&length((vUv-vec2(.075,.90))*vec2(1.56,1.))<.022)o=vec3(2.,.1,.05);gl_FragColor=vec4(o*.62,1.);}', uniforms: { a: { value: E3.lcd.texture }, t: { value: 0 }, g: { value: 0 }, rec: { value: 0 } } });
     E3.mTv = new THREE.ShaderMaterial({ vertexShader: E3.mLcd.vertexShader, fragmentShader: 'varying vec2 vUv;uniform sampler2D a;uniform float t,on,s;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}void main(){float n=h(vUv*vec2(311.,217.)+fract(t)*31.);vec2 u=vUv;u.x+=(h(vec2(floor(u.y*60.),floor(t*20.)))-.5)*.02;vec3 c=texture2D(a,u).rgb;float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,.45)*3.2;c=mix(c,vec3(n)*.7,s);c+=(n-.5)*.12;c*=.8+.2*sin(vUv.y*500.);float roll=smoothstep(.06,0.,abs(fract(t*.13)-vUv.y));c+=roll*.12;gl_FragColor=vec4(max(c,0.)*vec3(.8,.95,1.1)*on,1.);}', uniforms: { a: { value: E3.tv.texture }, t: { value: 0 }, on: { value: 0 }, s: { value: 1 } } });
     addEventListener('resize', E3.size); E3.quality();
@@ -60,7 +70,7 @@ gl_FragColor=vec4(o,1.);}`, { a: { value: null }, b: { value: null }, t: { value
     E3.size();
   },
   size() { const w = innerWidth, h = innerHeight, s = Math.min(Math.min(devicePixelRatio || 1, E3.max) * G.scale,
-      Math.sqrt((G.touch ? 3200000 : 8300000) / Math.max(1, w * h))); E3.r.setPixelRatio(1); E3.r.setSize(Math.max(2, w * s | 0), Math.max(2, h * s | 0), false); const W = E3.r.domElement.width, H = E3.r.domElement.height; E3.rt.setSize(W, H); E3.b0.setSize(W >> 2, H >> 2); E3.b1.setSize(W >> 2, H >> 2); E3.cam.aspect = w / h; E3.cam.updateProjectionMatrix(); E3.dust.material.uniforms.px.value = H / 420; },
+      Math.sqrt((G.touch ? 3200000 : 8300000) / Math.max(1, w * h))); E3.r.setPixelRatio(1); E3.r.setSize(Math.max(2, w * s | 0), Math.max(2, h * s | 0), false); const W = E3.r.domElement.width, H = E3.r.domElement.height; E3.rt.setSize(W, H); if (E3.ao) E3.ao.setSize(W >> 1, H >> 1); E3.b0.setSize(W >> 2, H >> 2); E3.b1.setSize(W >> 2, H >> 2); E3.cam.aspect = w / h; E3.cam.updateProjectionMatrix(); E3.dust.material.uniforms.px.value = H / 420; },
   pass(m, to) { E3.quad.material = m; E3.r.setRenderTarget(to); E3.r.render(E3.fs, E3.fsc); },
   render() {
     const r = E3.r, L = G.level; if (E3.tvs && L && L.tvOn) { r.setRenderTarget(E3.tv); r.render(E3.tvs.scene, E3.tvs.cam); }
@@ -71,11 +81,13 @@ gl_FragColor=vec4(o,1.);}`, { a: { value: null }, b: { value: null }, t: { value
     }
     r.setRenderTarget(E3.rt); r.render(E3.scene, E3.cam); const W = E3.rt.width, H = E3.rt.height; E3.mDown.uniforms.a.value = E3.rt.texture; E3.mDown.uniforms.p.value.set(1 / W, 1 / H); E3.pass(E3.mDown, E3.b0);
     for (let i = 0; i < (E3.q.low ? 1 : 3); i++) { const s = 1 + i * 1.6; E3.mBlur.uniforms.a.value = E3.b0.texture; E3.mBlur.uniforms.d.value.set(s / E3.b0.width, 0); E3.pass(E3.mBlur, E3.b1); E3.mBlur.uniforms.a.value = E3.b1.texture; E3.mBlur.uniforms.d.value.set(0, s / E3.b0.height); E3.pass(E3.mBlur, E3.b0); }
+    if (E3.ao) { const q = E3.mAo.uniforms; q.d.value = E3.rt.depthTexture; q.pi.value.copy(E3.cam.projectionMatrixInverse); q.pr.value.copy(E3.cam.projectionMatrix); E3.pass(E3.mAo, E3.ao); E3.mFin.uniforms.ao.value = E3.ao.texture; }
+    E3.mFin.uniforms.useAo.value = E3.ao ? 1 : 0; E3.mFin.uniforms.px.value.set(1 / W, 1 / H);
     const u = E3.mFin.uniforms; u.a.value = E3.rt.texture; u.b.value = E3.b0.texture; u.t.value = G.t % 100; u.g.value = Math.min(1, G.glitchA); u.br.value = G.opt.bri; u.fear.value = G.fear; E3.pass(E3.mFin, null);
   },
   // ışık havuzu
   lights(dt) {
-    const L = G.level; if (!L) return; const near = L.b.lamps.map(l => { const o = l.on * l.k; if (l.flick) l.f = (Math.sin(G.t * 31 + l.pos.z) * Math.sin(G.t * 7.3 + l.pos.x) > l.flickT ? .12 : 1); else l.f = 1; if (l.flick && Math.random() < dt * 1.5) l.flickT = .9 - Math.random() * l.flick; l.now = TEX.lerp(l.now ?? o, o * l.f, .5); l.bulb.color.copy(l.color).multiplyScalar(.03 + l.now * 5); return { l, d: l.now < .01 ? 1e3 : l.pos.distanceToSquared(G.pos) + (Math.abs(l.pos.y - 3 - G.pos.y) > 2 ? 200 : 0) }; }).sort((a, b) => a.d - b.d);
+    const L = G.level; if (!L) return; const near = L.b.lamps.map(l => { const o = l.on * l.k; if (l.flick) l.f = (Math.sin(G.t * 31 + l.pos.z) * Math.sin(G.t * 7.3 + l.pos.x) > l.flickT ? .12 : 1); else l.f = 1; if (l.flick && Math.random() < dt * 1.5) l.flickT = .9 - Math.random() * l.flick; l.now = TEX.lerp(l.now ?? o, G.black > 0 ? 0 : o * l.f, .5); l.bulb.color.copy(l.color).multiplyScalar(.03 + l.now * 5); return { l, d: l.now < .01 ? 1e3 : l.pos.distanceToSquared(G.pos) + (Math.abs(l.pos.y - 3 - G.pos.y) > 2 ? 200 : 0) }; }).sort((a, b) => a.d - b.d);
     const want = near.slice(0, E3.pool.length).filter(n => n.d < 900).map(n => n.l); for (const p of E3.pool) if (p.userData.l && !want.includes(p.userData.l)) p.userData.l = null; for (const l of want) if (!E3.pool.some(p => p.userData.l === l)) { const p = E3.pool.find(p => !p.userData.l); if (p) { p.userData.l = l; p.position.copy(l.pos); p.target.position.set(l.pos.x, l.pos.y - 3, l.pos.z); p.target.updateMatrixWorld(); p.shadow.needsUpdate = true; } }
     const moving = E3.ent.visible || L.b.doors.some(d => Math.abs(d.t - d.want) > .001); E3.pool.forEach((p, i) => { const l = p.userData.l, c = E3.cones[i]; if (moving) p.shadow.needsUpdate = true; p.intensity = l ? l.int * l.now : 0; if (l) { p.color.copy(l.color); c.position.set(l.pos.x, l.pos.y - 1.4, l.pos.z); c.material.uniforms.k.value = l.now * .042; } c.visible = !!l && l.now > .02; });
     const ac = [...L.b.accents].sort((a, b) => a.pos.distanceToSquared(G.pos) - b.pos.distanceToSquared(G.pos)); E3.acc.forEach((l, i) => { const a = ac[i]; if (a) { l.position.copy(a.pos); l.color.copy(a.color); l.intensity = a.int * a.on; l.distance = a.dist; } else l.intensity = 0; });
@@ -94,14 +106,15 @@ function collide(p, r) { for (let k = 0; k < 3; k++) for (const s of G.level.b.s
 
 // ---- Oyuncu ----
 G.player = dt => {
-  const k = G.keys; let x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + G.mv.x, y = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + G.mv.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (G.freeze) x = y = 0; const mov = Math.min(1, l) * (G.freeze ? 0 : 1);
+  const k = G.keys; let x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + G.mv.x, y = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + G.mv.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } const still = G.freeze || G.seated; if (still) x = y = 0; const mov = Math.min(1, l) * (still ? 0 : 1);
   let run = (k.ShiftLeft || k.ShiftRight || G.runHeld) && mov > .3 && G.stam > 0 && !G.cam; if (G.tired) { run = false; if (G.stam > .35) G.tired = false; } G.stam = TEX.clamp(G.stam + (run ? -dt / (G.chasing ? 14 : 6.5) : dt / 5)); if (G.stam <= 0) G.tired = true;
   const sp = (run ? 4.5 : G.cam ? 1.35 : 1.85) * (y < 0 ? .75 : 1), s = Math.sin(G.yaw), c = Math.cos(G.yaw), tx = (x * c - y * s) * sp, tz = (-x * s - y * c) * sp, a = 1 - Math.exp(-dt * 10); G.vel.x += (tx - G.vel.x) * a; G.vel.z += (tz - G.vel.z) * a;
-  const ox = G.pos.x, oz = G.pos.z; G.pos.x += G.vel.x * dt; G.pos.z += G.vel.z * dt; collide(G.pos, .27); const gy = G.level.ground ? G.level.ground(G.pos.x, G.pos.z, G.pos.y) : 0; G.pos.y += (gy - G.pos.y) * (1 - Math.exp(-dt * 14)); const v = Math.hypot(G.pos.x - ox, G.pos.z - oz) / Math.max(dt, .001);
+  const ox = G.pos.x, oz = G.pos.z; G.pos.x += G.vel.x * dt; G.pos.z += G.vel.z * dt; if (!G.seated) collide(G.pos, .27); const gy = G.level.ground ? G.level.ground(G.pos.x, G.pos.z, G.pos.y) : 0; G.pos.y += (gy - G.pos.y) * (1 - Math.exp(-dt * 14)); const v = Math.hypot(G.pos.x - ox, G.pos.z - oz) / Math.max(dt, .001);
   const ob = G.bob; G.bob += v * dt * (run ? 2.22 : 3.46); G.sprinting=!!run && v>2.2; if (Math.floor(ob / Math.PI) !== Math.floor(G.bob / Math.PI) && v > .2 && mov > .05) SND.step(G.level.step, run); G.amp = TEX.lerp(G.amp || 0, Math.min(1, v / 2.2) * (run ? 1.5 : 1), 1 - Math.exp(-dt * 6));
-  const C = E3.cam, tr = G.fear * .0035 + .0012; C.position.set(G.pos.x + Math.cos(G.bob) * .014 * G.amp * c, G.pos.y + G.eye + Math.abs(Math.sin(G.bob)) * .035 * G.amp - .02 + Math.sin(G.t * 1.3) * .006, G.pos.z - Math.cos(G.bob) * .014 * G.amp * s); C.rotation.set(G.pitch + Math.sin(G.t * 1.7) * tr + Math.sin(G.t * 2.9) * tr, G.yaw + Math.sin(G.t * 1.1) * tr * 1.3, Math.cos(G.bob) * .0045 * G.amp + Math.sin(G.t * .8) * .002); C.fov = TEX.lerp(C.fov, (run ? 76 : 70) - G.camT * 8, 1 - Math.exp(-dt * 6)); if (C.aspect > 2) C.fov = Math.min(C.fov, 64); C.updateProjectionMatrix(); C.updateMatrixWorld();
+  const C = E3.cam, tr = G.fear * .0035 + .0012; C.position.set(G.pos.x + Math.cos(G.bob) * .014 * G.amp * c, G.pos.y + G.eye + Math.abs(Math.sin(G.bob)) * .035 * G.amp - .02 + Math.sin(G.t * 1.3) * .006, G.pos.z - Math.cos(G.bob) * .014 * G.amp * s); C.rotation.set(G.pitch + Math.sin(G.t * 1.7) * tr + Math.sin(G.t * 2.9) * tr, G.yaw + Math.sin(G.t * 1.1) * tr * 1.3, Math.cos(G.bob) * .0045 * G.amp + Math.sin(G.t * .8) * .002); G.level.camera && G.level.camera(C, dt); C.fov = TEX.lerp(C.fov, (run ? 76 : 70) - G.camT * 8, 1 - Math.exp(-dt * 6)); if (C.aspect > 2) C.fov = Math.min(C.fov, 64); C.updateProjectionMatrix(); C.updateMatrixWorld();
   // fener ve pil
-  if (G.light && G.bat > 0) { G.bat = Math.max(0, G.bat - dt / 260); if (!G.bat) { SND.click(); G.say('Arda', G.spare ? 'Pil bitti. Yenisini takmalıyım.' : 'Pil bitti... Kameranın gece görüşü hâlâ çalışıyor.', 3); } } const on = G.light && G.bat > 0 ? 1 : 0; let fl = on; if (on && G.bat < .16) fl *= Math.sin(G.t * 23) * Math.sin(G.t * 7.7) > .35 ? .25 : .8; if (on && G.disturb > 0) fl *= Math.random() > G.disturb ? 1 : .15; if (G.dread > 0) fl *= 1 - .84 * Math.sin(Math.PI * G.dread);
+  if (G.light && !G.unarmed && G.bat > 0) { G.bat = Math.max(0, G.bat - dt / 260); if (!G.bat) { SND.click(); G.say('Arda', G.spare ? 'Pil bitti. Yenisini takmalıyım.' : 'Pil bitti... Kameranın gece görüşü hâlâ çalışıyor.', 3); } } const on = G.light && !G.unarmed && G.bat > 0 ? 1 : 0; let fl = on; if (on && G.bat < .16) fl *= Math.sin(G.t * 23) * Math.sin(G.t * 7.7) > .35 ? .25 : .8; if (on && G.disturb > 0) fl *= Math.random() > G.disturb ? 1 : .15; if (G.dread > 0) fl *= 1 - .84 * Math.sin(Math.PI * G.dread);
+  if (G.black > 0) fl = 0;
   G.fl = TEX.lerp(G.fl || 0, fl, .5);
   G.lag ||= { y: G.yaw, p: G.pitch }; const la = 1 - Math.exp(-dt * 13); G.lag.y += (G.yaw - G.lag.y) * la; G.lag.p += (G.pitch - G.lag.p) * la; const fd = V3(0, 0, -1).applyEuler(new THREE.Euler(G.lag.p - .03 + Math.sin(G.bob) * .006 * G.amp, G.lag.y + .035 + Math.cos(G.bob) * .008 * G.amp, 0, 'YXZ')), fp = V3(.085, -.08, -.30).applyEuler(C.rotation).add(C.position); const F = E3.flash; F.position.copy(fp); F.target.position.copy(fp).add(fd); F.target.updateMatrixWorld(); const near = G.ray(fp, fd, 16, false); G.ad = TEX.lerp(G.ad ?? 1, TEX.clamp(Math.pow(near / 5.6, 1.35), .04, 1), .18); F.intensity = 110 * G.fl * G.ad * (1 - G.camT * .4);
   if(E3.ent.visible){
@@ -113,7 +126,7 @@ G.player = dt => {
   const hit = near, bp = fp.clone().addScaledVector(fd, Math.max(.1, hit - .45)); E3.bounce.position.lerp(bp, .35); E3.bounce.intensity = G.fl * (1 - G.camT * .6) * Math.min(1.5, 4 / (1 + hit * hit * .16)) * TEX.clamp(hit / 1.6, .18, 1); E3.handL.position.copy(V3(.02, .06, -.10).applyEuler(C.rotation).add(C.position)); E3.handL.intensity = .004 + G.fl * .015 + G.camT * .012;
   const D = E3.dust.material.uniforms; D.t.value = G.t; D.o.value.copy(C.position); D.fp.value.copy(fp); D.fd.value.copy(fd); D.on.value = G.fl;
   // el / kamera pozları
-  G.camT = TEX.clamp(G.camT + (G.cam ? dt : -dt) * 3.4); const e = G.camT * G.camT * (3 - 2 * G.camT), bx = Math.cos(G.bob) * .007 * G.amp, by = Math.abs(Math.sin(G.bob)) * .009 * G.amp, sx = TEX.clamp((G.lag.y - G.yaw) * .10, -.05, .05), sy = TEX.clamp((G.lag.p - G.pitch) * .10, -.04, .04), ar = Math.min(1, C.aspect / 1.6), H = E3.hand; H.scale.setScalar(.58); H.position.set(.115 * ar + bx * .38 + sx * .3 + e * .06, -.106 - by * .36 - sy * .32 - e * .17, -.251); H.rotation.set(.14 + sy*.48, .24 + sx*.56, -.07 + bx); H.visible = e < .98; H.userData.lens.visible = G.fl > .05; H.userData.glow.material.opacity = Math.min(1, G.fl) * .62; H.userData.glow.visible = G.fl > .03;
+  G.camT = TEX.clamp(G.camT + (G.cam ? dt : -dt) * 3.4); const e = G.camT * G.camT * (3 - 2 * G.camT), bx = Math.cos(G.bob) * .007 * G.amp, by = Math.abs(Math.sin(G.bob)) * .009 * G.amp, sx = TEX.clamp((G.lag.y - G.yaw) * .10, -.05, .05), sy = TEX.clamp((G.lag.p - G.pitch) * .10, -.04, .04), ar = Math.min(1, C.aspect / 1.6), H = E3.hand; H.scale.setScalar(.58); H.position.set(.115 * ar + bx * .38 + sx * .3 + e * .06, -.106 - by * .36 - sy * .32 - e * .17, -.251); H.rotation.set(.14 + sy*.48, .24 + sx*.56, -.07 + bx); H.visible = e < .98 && !G.unarmed; H.userData.lens.visible = G.fl > .05; H.userData.glow.material.opacity = Math.min(1, G.fl) * .62; H.userData.glow.visible = G.fl > .03;
   const K = E3.cc; K.visible = e > .02; K.scale.setScalar(.62); const zz = G.selfie ? -.102 : -.142; K.position.set((G.selfie ? .0 : .028) * ar + bx * .4 + sx * .3, -.012 - by * .3 - sy * .3 - (1 - e) * .15, zz); K.rotation.set((1 - e) * .7, -.05, bx); E3.mLcd.uniforms.t.value = G.t % 100; E3.mLcd.uniforms.g.value = G.glitchA; E3.mLcd.uniforms.rec.value = 1; K.userData.led.visible = G.t % 1 > .4;
 };
 E3.fr = 0;
@@ -238,7 +251,7 @@ G.ent = {
         G.note('Sendeledi! Çıkışa koş.',1.5);
       }
       if(!hunt&&(!clear||this.t>13||G.freeze))return this.vanish(true);
-      const v=hunt?this.sp+Math.max(0,d-12)*.18:this.seen?1.65:2.22;
+      const v=hunt?this.sp+Math.min(1.6,Math.max(0,d-5)*.18):this.seen?1.65:2.22;
       if(!this.stun && this.t>(hunt?.55:1.2)){
         const to=NAV.next(p,dt);
         if(to){
@@ -272,14 +285,15 @@ G.ent = {
   // Running draws attention. A closed door or a different floor breaks contact.
   spawn(dt){
     G.stalkT=Math.max(0,G.stalkT-dt);
-    G.noise=Math.max(0,(G.noise||0)+(G.sprinting?dt:-dt*.7));
-    if(G.noise<2.6||G.stalkT>0||G.phase||!G.sprinting)return;
+    G.noise=Math.max(0,(G.noise||0)+(G.sprinting?dt:G.stalkT<=0&&Math.hypot(G.vel.x,G.vel.z)>1?dt*.05:-dt*.7));
+    if(G.noise<2.6||G.stalkT>0||G.phase)return;
+    const ran=G.sprinting;
     const point=G.stalk.find(([x,z,y=0])=>{
       const d=Math.hypot(x-G.pos.x,z-G.pos.z),p=V3(x,y+1.6,z);
       return d>7&&d<15&&Math.abs(y-G.pos.y)<.5&&G.ang(p)>1.4&&G.sees(p);
     });
     if(!point)return;
     this.show(...point);this.mode='stalk';G.noise=0;
-    SND.pursuer(6,0,false,G.level.step);G.note('Koşarken seni duydu. Feneri yüzüne tut.',3.3);
+    SND.pursuer(6,0,false,G.level.step);G.note(ran?'Koşarken seni duydu. Feneri yüzüne tut.':'Arkanda biri var.',3.3);
   }
 };

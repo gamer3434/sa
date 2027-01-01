@@ -174,3 +174,17 @@ body.t #energy{bottom:10px}
   #set .keys{font-size:14px}
   #set #setX{grid-column:1/-1;margin:2px 0}
 }
+
+/* Anlatı sahnelerinde sinema bantları */
+#hud:before,#hud:after{content:"";position:fixed;left:0;right:0;height:0;background:#000;transition:height .7s ease;pointer-events:none;z-index:-1}
+#hud:before{top:0}#hud:after{bottom:0}
+body.cine #hud:before,body.cine #hud:after{height:8.5vh}
+
+/* Uyanış: göz kapakları */
+#lids{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+#lids i{position:absolute;left:-15%;right:-15%;height:60%;background:#020101;box-shadow:0 0 70px 45px #020101}
+#lids i:first-child{top:0;border-radius:0 0 50% 50%/0 0 26% 26%;transform:translateY(calc((1 - var(--k,1))*-135%))}
+#lids i:last-child{bottom:0;border-radius:50% 50% 0 0/26% 26% 0 0;transform:translateY(calc((1 - var(--k,1))*135%))}
+body.bare #tl,body.bare #bat,body.bare #spare{display:none!important}
+#end #eCh2{background:#a02b1f;margin-right:.3em}
+@media(max-height:430px){#stage nav button{height:8vh}}

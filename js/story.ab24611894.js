@@ -12,8 +12,34 @@ const DOCS = {
   kaset: { t: 'Kaset: 17 Ekim 2004', art: 'polaroid', mem: 1, h: `<h2>Kaset kutusu, 17 Ekim 2004</h2><canvas id="art" width="900" height="620"></canvas><p>Etikette çocuk yazısı: “Önüm arkam sağım solum sobe. Deniz hâlâ saklanıyor. Kimse sobelemedi.”</p>` },
   gunluk: { t: 'Eski günlük', hand: 1, h: `<h2>Son sayfa</h2><p>Arda hiçbir zaman bu olayları araştırmak için seçilmedi. O, yıllar önce yaşanan olayın bir parçasıydı.</p><p>Hastane onu susturdu. Okul onu bekledi. Ev onu çağırdı. Üçünü birbirine bağlayan tek bir çizgi vardı ve o çizgiyi bir çocuk çekti.</p><p>E-postayı kimin gönderdiğini merak ediyorsan gönderen kutuna bak, Arda. Saat 02.17. Uyuyordun.</p>` },
 };
-const MEM = () => ['cizim', 'defter', 'kaset'].filter(d => G.docs.includes(d)).length;
-function scribble(g, x, y, h, seed = 1, col = '#0b0b0b') { let s = seed; const r = () => (s = s * 16807 % 2147483647) / 2147483647 - .5; g.strokeStyle = col; g.lineCap = 'round'; const L = (a, b, w, n) => { for (let i = 0; i < n; i++) { g.lineWidth = h * (.003 + Math.abs(r()) * .008); g.beginPath(); g.moveTo(x + (a[0] + r() * w) * h, y + (a[1] + r() * w) * h); g.quadraticCurveTo(x + ((a[0] + b[0]) / 2 + r() * w * 2.4) * h, y + ((a[1] + b[1]) / 2 + r() * w) * h, x + (b[0] + r() * w) * h, y + (b[1] + r() * w) * h); g.stroke(); } }; L([0, -.95], [.01, -.86], .10, 46); L([0, -.82], [0, -.45], .13, 60); L([-.1, -.78], [-.2, -.5], .035, 18); L([-.2, -.5], [-.17, -.2], .03, 16); L([.1, -.78], [.21, -.48], .035, 18); L([.21, -.48], [.2, -.17], .03, 16); L([-.04, -.45], [-.08, 0], .04, 24); L([.04, -.45], [.09, 0], .04, 24); for (const q of [-.17, .2]) for (let i = 0; i < 4; i++) L([q, -.2], [q + (i - 1.5) * .035, -.07], .008, 3); }
+const MEM = () => (LEVELS[G.chapter]?.mems || ['cizim', 'defter', 'kaset']).filter(d => G.docs.includes(d)).length;
+// Arda'nın çizdiği figür. Ölçüler özgün çizimden alındı (1932 birimlik tuval).
+const FIG = {
+  parts: [
+    [[485,40],[1190,5],[1207,245],[1440,214],[1485,450],[1390,488],[1115,508],[620,546],[310,520],[236,300],[330,267],[577,266],[575,235],[487,110]],
+    [[600,548],[1115,508],[1210,565],[1290,690],[1420,1290],[1275,1460],[1285,2230],[1060,2230],[930,1700],[880,2230],[640,2230],[583,1530],[520,1480],[470,1000],[520,680]],
+    [[510,686],[350,800],[230,960],[165,1230],[195,1680],[232,1620],[373,1446],[435,1690],[500,1270],[470,1000]],
+    [[1268,632],[1480,770],[1630,900],[1750,1180],[1800,1660],[1690,1600],[1588,1450],[1535,1775],[1405,1330],[1330,1000]],
+  ],
+  mouth: [[835,325],[905,322],[1000,370],[1035,500],[1130,720],[1180,1120],[1125,1250],[930,1268],[800,1215],[745,1050],[680,760],[745,455]],
+  teeth: [[745,468,800,472],[785,497,892,482],[760,550,840,546],[722,612,823,596],[735,670,832,640],[706,790,845,742],[714,848,804,802],[745,896,834,842],[753,950,838,895],[772,1145,811,1090],[816,1200,843,1110],[925,342,912,420],[980,370,954,457],[1002,525,990,590],[1034,615,1034,658],[1070,702,1058,768],[1150,868,1092,885],[1174,962,1118,1000],[1035,1080,1110,1088],[1018,1152,1108,1196]],
+  dots: [[701,746],[1059,662],[774,1038],[1120,1054],[958,1157],[912,1201],[828,406]],
+};
+function scribble(g, x, y, h, seed = 1, col) {
+  const crayon = !col; col ||= '#4b1170'; let s = seed * 7919 + 13; const r = () => (s = s * 16807 % 2147483647) / 2147483647 - .5, k = h / 2240, X = a => x + (a - 980) * k, Y = b => y + (b - 2230) * k;
+  const path = (p, j = 0) => { g.beginPath(); p.forEach(([a, b], i) => { const u = X(a + r() * j), v = Y(b + r() * j); i ? g.lineTo(u, v) : g.moveTo(u, v); }); g.closePath(); };
+  g.save(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = col;
+  // Pastel boya gibi: sağlam dolgu, taşan kontur, üstünden geçilmiş çizgiler.
+  for (const p of FIG.parts) {
+    path(p); g.globalAlpha = crayon ? .86 : .5; g.fill(); g.globalAlpha = .8;
+    for (let i = 0; i < 3; i++) { path(p, 34); g.lineWidth = h * .006; g.stroke(); }
+    g.save(); path(p); g.clip(); g.globalAlpha = .34; g.strokeStyle = crayon ? '#2a0644' : col; g.lineWidth = h * .005; for (let i = 0; i < 64; i++) { const v = i * 36 + r() * 30; g.beginPath(); g.moveTo(X(130), Y(v + 190)); g.lineTo(X(1830), Y(v - 190 + r() * 60)); g.stroke(); } g.restore();
+  }
+  g.globalAlpha = 1; g.fillStyle = crayon ? '#1d0430' : 'rgba(0,0,0,.72)'; path(FIG.mouth); g.fill(); g.strokeStyle = crayon ? '#050305' : col; g.lineWidth = h * .0125; for (let i = 0; i < 2; i++) { path(FIG.mouth, 12); g.stroke(); }
+  g.fillStyle = crayon ? '#efeadb' : col; for (const [a, b, c, d] of FIG.teeth) { const nx = -(d - b) * .13, ny = (c - a) * .13, mx = (a + c) / 2, my = (b + d) / 2; g.beginPath(); g.moveTo(X(a), Y(b)); g.quadraticCurveTo(X(mx + nx * 1.6), Y(my + ny * 1.6), X(c), Y(d)); g.quadraticCurveTo(X(mx - nx * 1.6), Y(my - ny * 1.6), X(a), Y(b)); g.fill(); } for (const [a, b] of FIG.dots) { g.beginPath(); g.arc(X(a), Y(b), 14 * k, 0, 7); g.fill(); }
+  g.strokeStyle = crayon ? '#b01e2e' : col; g.lineWidth = h * .0125; for (const [a, b, c, d] of [[590, 333, 728, 316], [1048, 330, 1188, 311]]) { g.beginPath(); g.moveTo(X(a), Y(b)); g.lineTo(X(c), Y(d)); g.stroke(); }
+  g.restore();
+}
 function kidFig(g, x, y, h, c) { g.strokeStyle = c; g.lineWidth = h * .035; g.lineCap = 'round'; g.beginPath(); g.arc(x, y - h * .84, h * .13, 0, 6.5); g.moveTo(x, y - h * .7); g.lineTo(x, y - h * .32); g.lineTo(x - h * .13, y); g.moveTo(x, y - h * .32); g.lineTo(x + h * .13, y); g.moveTo(x - h * .23, y - h * .5); g.lineTo(x + h * .23, y - h * .56); g.stroke(); g.lineWidth = h * .02; g.beginPath(); g.arc(x, y - h * .83, h * .06, .3, 2.8); g.stroke(); }
 const ART = {
   cizim(g, W, H) { g.fillStyle = '#c4b792'; g.fillRect(0, 0, W, H); for (let i = 0; i < 9; i++) { g.fillStyle = `rgba(90,60,20,${.03 + i * .006})`; g.beginPath(); g.arc(W * .85, H * .2, 160 - i * 12, 0, 7); g.fill(); } g.strokeStyle = '#54743d'; g.lineWidth = 5; for (let i = 0; i < 90; i++) { g.beginPath(); g.moveTo(i * 10.4, H - 35); g.lineTo(i * 10.4 + 6, H - 62 - (i * 37 % 17)); g.stroke(); } kidFig(g, W * .27, H - 45, 250, '#26418a'); kidFig(g, W * .45, H - 45, 235, '#a0342c'); scribble(g, W * .72, H - 40, 540, 9); g.fillStyle = '#26418a'; g.font = '600 44px Caveat'; g.fillText('ben', W * .24, H - 320); g.fillStyle = '#a0342c'; g.fillText('Deniz', W * .4, H - 305); },
