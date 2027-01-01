@@ -129,9 +129,21 @@ const DIALOGUE = (() => {
   "Bana sobe dersen yine saklandığım yere dönüyorum.": ["g", 21.2213, 24.4213],
   "Bu kez sonuna kadar söyle.": ["g", 24.6013, 26.6612],
   "Ben senden bunu istemedim.": ["g", 26.8412, 29.0012],
-  "O zaman burası yine aynı gece.": ["g", 29.1812, 31.9713]
+  "O zaman burası yine aynı gece.": ["g", 29.1812, 31.9713],
+  "Çekiyorum. Kırmızı ışık yanıyor.": ["t", 0.18, 2.54],
+  "Kırk dört... kırk beş...": ["t", 2.72, 5.32],
+  "Kırk altı...": ["t", 5.5, 6.66],
+  "Kırk yedi.": ["t", 6.84, 7.6],
+  "Önüm, arkam, sağım, solum... sobe!": ["t", 7.78, 10.92],
+  "Deniz? Seni gördüm.": ["t", 11.1, 12.92],
+  "Kolların niye uzadı?": ["t", 13.1, 14.75],
+  "Çekiyor musun?": ["t", 14.93, 15.92],
+  "Kırk yediye kadar say. Ben saklanacağım.": ["t", 16.1, 18.34],
+  "Arda, ben buradayım.": ["t", 18.52, 20.521],
+  "Arda?": ["t", 20.701, 21.311],
+  "Kamerayı sen mi tutuyorsun?": ["t", 21.491, 22.891]
 };
-  const paths = {"k": "audio/voice-k-6d9e189f.mp3", "e": "audio/voice-e-f5c64d41.mp3", "f": "audio/voice-f-01f6db54.mp3", "g": "audio/voice-g-70ebee0b.mp3", "h": "audio/voice-h-59fd4250.mp3", "d": "audio/voice-d-0ec3bb0f.mp3"};
+  const paths = {"t": "audio/voice-t-ef335441.mp3", "k": "audio/voice-k-6d9e189f.mp3", "e": "audio/voice-e-f5c64d41.mp3", "f": "audio/voice-f-01f6db54.mp3", "g": "audio/voice-g-70ebee0b.mp3", "h": "audio/voice-h-59fd4250.mp3", "d": "audio/voice-d-0ec3bb0f.mp3"};
   const banks = new Map();
   let active = null, serial = 0, paused = false, volume = .94;
   function load(id) {
@@ -147,7 +159,7 @@ const DIALOGUE = (() => {
     return banks.get(id);
   }
   function preload(chapter) {
-    const group = {giris:['e','k'],bolum2:['f','g']}[chapter]||[];
+    const group = {giris:['e','k'],bolum2:['f','g'],kaset:['t']}[chapter]||[];
     for (const id of new Set(['h',...group,'d'])) load(id);
   }
   function stop() {
