@@ -42,7 +42,7 @@
     E3.cam.rotation.set(0,G.yaw,0);E3.cam.updateMatrixWorld();
     G.ent.tick(0);
     SND.rush(.59);SND.sting(.41);SND.scream(.63,0,'rage');
-    if(!calm){G.shake=.21;G.glitch(.1,.08)}
+    if(!calm){G.shake=.5;G.glitch(.14,.1);G.punch=1}
     const my = tok; G.after(.36,() => {
       if (my !== tok) return;
       G.ent.hide();
@@ -62,14 +62,7 @@
       if (!G.freeze && !G.chasing && !cur && G.ent.mode === 'off' && (!G.phase || G.phase === 'foto') && Math.abs(G.vel.x) + Math.abs(G.vel.z) > .5 && (ambushT -= dt) <= 0) ambushT = G.ambush() ? 55 + Math.random() * 60 : 3;
       if (!G.freeze && !G.chasing && G.ent.mode==='off' && !cur && G.phase !== 'final' && (G.eerie -= dt) <= 0) {
         G.eerie = 23 + Math.random() * 28;
-        const dir = Math.random() < .5 ? -.87 : .87;
-        if (Math.random() < .5) {
-          SND.whisper(dir);
-          if (!calm) G.dread = 1;
-        } else {
-          SND.creak(.14, dir);
-          G.after(1.35, () => SND.slam(.19, -dir));
-        }
+G.haunt();
       }
       G.player(dt);
       const meter = $('energy');
@@ -106,16 +99,16 @@
   // Wait offscreen for a clear sightline. The first visible frame owns the sound.
   G.apparition=(x,z,y,{duration,window,delay=0,cry,volume,pan=0,allowed,depart})=>{
     if(G.state!=='play'||G.dying||G.chasing)return;
-    let start,landing;
+    let start,landing,moved;
     G.scare(x,z,y,t=>{
       if(allowed&&!allowed())return G.ent.vanish(true);
       if(start===undefined){
         if(t<delay)return;
         if(t>window){
-          // Oyuncu bakmadıysa sahne boşa gitmez: baktığı yerde belirir.
-          const o=E3.cam.position,f=G.fwd().setY(0).normalize(),far=G.ray(o,f,3.4,false)-.35;
-          if(far<1.1||G.freeze)return G.ent.vanish(true);
-          x=G.pos.x+f.x*far;z=G.pos.z+f.z*far;y=G.pos.y;E3.ent.position.set(x,y,z);
+          // Oyuncu bakmadıysa boşlukta belirmez: gördüğü en yakın kapı ağzına geçer, yoksa sessizce vazgeçer.
+          const a=!moved&&!G.freeze&&G.perch(1.6,6.5);moved=1;
+          if(!a)return G.ent.vanish(true);
+          x=a.x;z=a.z;y=G.pos.y;E3.ent.position.set(x,y,z);window=t+.6;
           E3.cam.updateMatrixWorld();
         }
         const head=G.ent.head(), frame=head.clone().project(E3.cam);
@@ -126,7 +119,7 @@
         const stop=Math.min(d,calm?1.12:.66)/Math.max(d,.001);
         landing=V3(G.pos.x+dx*stop,y+.095,G.pos.z+dz*stop);
         SND.hit(calm?volume:Math.min(1,volume*2.1),pan,cry||'rage');
-        if(!calm){G.shake=.42;G.glitch(.16,.12)}
+        if(!calm){G.shake=.5;G.glitch(.16,.12);G.punch=1}
       }
       if(t-start>=duration){
         G.ent.vanish(true);
@@ -144,19 +137,71 @@
     E3.ent.visible=false;
   };
   // Yazılı sahnelerin arasındaki belirsiz tehdit. Çoğu zaman yalnızca uzakta durur, bazen üstüne atılır.
+  // Durabileceği yerler: kapı ağızları ve koridorun yazılı noktaları. Boşlukta ya da eşyanın içinde çıkmaz.
+  G.perch=(near,farthest,cone=.5)=>{
+    const spots=[],add=(x,z,door)=>{
+      const d=Math.hypot(x-G.pos.x,z-G.pos.z);if(d<near||d>farthest)return;
+      const p=V3(x,G.pos.y,z);collide(p,.3);if(Math.hypot(p.x-x,p.z-z)>.12)return;
+      const h=V3(x,G.pos.y+1.6,z),a=G.ang(h);if(a>cone||!G.sees(h))return;
+      spots.push({x,z,door,s:a+d*.05-(door?.25:0)});
+    };
+    for(const d of G.level.b.doors){
+      if(Math.abs(d.pos.y-1.1-G.pos.y)>.6)continue;
+      const k=d.ax==='x',side=k?Math.sign(G.pos.z-d.pos.z):Math.sign(G.pos.x-d.pos.x);
+      add(d.pos.x+(k?0:side*.5),d.pos.z+(k?side*.5:0),d);
+    }
+    for(const [x,z,y=0] of G.stalk||[])if(Math.abs(y-G.pos.y)<.5)add(x,z);
+    return spots.sort((a,b)=>a.s-b.s)[0];
+  };
+  // Yazılı sahnelerin arasındaki belirsiz tehdit: önce bir kapı ses verir, ışık gider, sonra orada durur ya da üstüne atılır.
+  const side=p=>{const x=p.x-G.pos.x,z=p.z-G.pos.z;return TEX.clamp((x*Math.cos(G.yaw)-z*Math.sin(G.yaw))/Math.max(1,Math.hypot(x,z)),-1,1)};
+  // Mekânın kendisi oyuncuyla oynar. Her olay gerçek bir lambaya, kapıya ya da oyuncunun arkasına bağlıdır.
+  let lastHaunt='';
+  const haunts={
+    // Uzaktaki lambadan başlayıp oyuncuya doğru sırayla söner.
+    isik(){
+      const a=G.level.b.lamps.filter(l=>l.on*l.k>.3&&Math.abs(l.pos.y-3-G.pos.y)<2).map(l=>({l,d:Math.hypot(l.pos.x-G.pos.x,l.pos.z-G.pos.z)})).filter(o=>o.d<32).sort((p,q)=>q.d-p.d).slice(0,6);
+      if(a.length<2)return false;
+      a.forEach(({l,d},i)=>G.after(.1+i*.34,()=>{l.off=1;SND.slam(.10+.30/(1+d*.25),side(l.pos));SND.flick()}));
+      const end=.1+a.length*.34;
+      G.after(end+.35,()=>{G.dread=1;SND.breath(-.1)});
+      a.forEach(({l},i)=>G.after(end+1.5+i*.09,()=>{l.off=0;SND.flick()}));
+      return true;
+    },
+    fener(){
+      if(!G.light||G.unarmed||G.bat<=0)return false;
+      G.stut=1.5;SND.flick();G.after(.5,()=>SND.flick());G.after(.9,()=>{SND.flick();SND.eerie(Math.random()<.5?-.9:.9)});return true;
+    },
+    kapi(){
+      const d=G.level.b.doors.filter(d=>d.want===0&&d.t===0&&!d.lock&&!d.jam&&!d.dead&&!d.onLocked).map(d=>({d,l:Math.hypot(d.pos.x-G.pos.x,d.pos.z-G.pos.z)})).filter(o=>o.l>2.5&&o.l<11).sort((a,b)=>a.l-b.l)[0]?.d;
+      if(!d)return false;
+      const sp=d.speed;d.speed=.16;d.want=.24;SND.creak(.3,side(d.pos));G.after(2,()=>{d.speed=sp;SND.breath(side(d.pos))});return true;
+    },
+    ses(){const p=Math.random()<.5?-.9:.9;if(!SND.eerie(p)){SND.creak(.14,p);G.after(1.35,()=>SND.slam(.19,-p))}return true},
+    nefes(){SND.breath(Math.random()<.5?-.8:.8);if(!calm)G.dread=1;G.fear=Math.max(G.fear,.55);return true},
+  };
+  G.haunt=name=>{
+    const order=name?[name]:Object.keys(haunts).filter(k=>k!==lastHaunt).sort(()=>Math.random()-.5);
+    for(const k of order)if(haunts[k]()){lastHaunt=k;return k}
+    return null;
+  };
   let ambushT=70;
   G.ambush=(lunge=Math.random()<.4)=>{
-    const o=E3.cam.position,f=G.fwd().setY(0).normalize(),far=Math.min(lunge?3.6:8.5,G.ray(o,f,10,false)-.5);
-    if(far<(lunge?1.5:3.2))return false;
-    const x=G.pos.x+f.x*far,z=G.pos.z+f.z*far;
-    SND.hush(.5);G.black=.42;SND.flick();
-    G.after(.4,()=>{
+    const a=G.perch(lunge?1.7:3.4,lunge?5:13);if(!a)return false;
+    const pan=side(a);
+    if(a.door){SND.sample('handle',.5,pan,.8,.4)||SND.creak(.2,pan)}else SND.pursuer(7,pan,false,G.level.step);
+    SND.swell(1);
+    G.after(.65,()=>{
       if(G.state!=='play'||G.freeze||G.chasing||G.ent.mode!=='off')return;
-      if(lunge)return G.apparition(x,z,G.pos.y,{duration:.46,window:.5,volume:.46,cry:Math.random()<.5?'rage':'shriek'});
+      SND.hush(.5);G.black=.42;SND.flick();
+    });
+    G.after(1.05,()=>{
+      if(G.state!=='play'||G.freeze||G.chasing||G.ent.mode!=='off')return;
+      if(lunge)return G.apparition(a.x,a.z,G.pos.y,{duration:.46,window:.9,volume:.46,cry:Math.random()<.5?'rage':'shriek'});
       SND.sting(.42);
-      G.scare(x,z,G.pos.y,t=>{
-        if(t<.62)return .1;
-        G.ent.vanish(true);G.black=.35;SND.flick();SND.whisper(Math.random()-.5);
+      G.scare(a.x,a.z,G.pos.y,t=>{
+        if(t<.85)return .1;
+        G.ent.vanish(true);G.black=.35;SND.flick();SND.whisper(pan);
       });
     });
     return true;

@@ -108,7 +108,7 @@ const TEX = (() => {
       if (blue) { o.r = .235; o.g = .29; o.b = .295; o.q = .32 + n2 * .2; } else { o.r = .60; o.g = .575; o.b = .47; o.q = .88; }
       const k = .85 + n2 * .28; o.r *= k; o.g *= k; o.b *= k; o.h = n2 * .3 + n3 * .1;
       const f = n * .72 + n2 * .28, p = smooth(.60, .608, f), ed = smooth(.575, .60, f) * (1 - p);
-      mixc(o, .75, .72, .62, ed * .35); o.h += ed * .7; mixc(o, .34 + n3 * .1, .30 + n3 * .08, .23, p); o.h -= p * .6; o.q = lerp(o.q, .96, p);
+      mixc(o, .75, .72, .62, ed * .28); o.h += ed * .34; mixc(o, .34 + n3 * .1, .30 + n3 * .08, .23, p); o.h -= p * .6; o.q = lerp(o.q, .96, p);
       const deep = smooth(.74, .75, f); if (deep > 0) { const bx = u * 6 / .24, by = y / .08, row = Math.floor(by), fx = (bx + (row & 1) * .5) % 1, fy = by % 1, e = Math.min(smooth(0, .06, Math.min(fx, 1 - fx)), smooth(0, .15, Math.min(fy, 1 - fy))); mixc(o, .33 * e + .12, .17 * e + .11, .12 * e + .09, deep); o.h = lerp(o.h, -1.4 + e * .7, deep); }
       const ln = smooth(.02, .012, Math.abs(y - 1.4)); mixc(o, .12, .14, .14, ln * .8 * (1 - p));
       const drip = smooth(.55, .85, mid(u * 6, v * .3)) * smooth(.35, .75, low(u * 2, v * .3 + .4)); mixc(o, .12, .10, .06, drip * .65);
@@ -137,7 +137,7 @@ const TEX = (() => {
         const fl = smooth(.02, -.02, r - (.17 + .06 * Math.cos(a * 5))); mixc(o, .33, .13, .10, fl * .7); mixc(o, .5, .4, .2, smooth(.06, .03, r) * .8);
         const lf = smooth(.03, 0, Math.abs(Math.abs(cx) - .3 - cy * .3) + Math.max(0, Math.abs(cy) - .18)); mixc(o, .18, .22, .12, lf * .7);
         const seam = smooth(.006, .001, Math.abs((x % .75) - .375)); o.h = n2 * .15 + n3 * .06; mixc(o, .16, .12, .07, seam * .7); o.q = .82;
-        const f = n * .75 + n2 * .25 + smooth(.03, 0, Math.abs((x % .75) - .375)) * .06, p = smooth(.615, .622, f), ed = smooth(.585, .615, f) * (1 - p); mixc(o, .62, .55, .4, ed * .3); o.h += ed * 1.1; mixc(o, .36 + n3 * .08, .32 + n3 * .07, .25, p); o.h -= p * .5;
+        const f = n * .75 + n2 * .25 + smooth(.03, 0, Math.abs((x % .75) - .375)) * .06, p = smooth(.615, .622, f), ed = smooth(.585, .615, f) * (1 - p); mixc(o, .62, .55, .4, ed * .22); o.h += ed * .42; mixc(o, .36 + n3 * .08, .32 + n3 * .07, .25, p); o.h -= p * .5;
         const damp = smooth(.45, .8, low(u + .2, v * .5 + .5)) * smooth(1, 3, y); mixc(o, .10, .085, .05, damp * .75);
       }
       const drip = smooth(.6, .85, mid(u * 7, v * .3)); mixc(o, .09, .07, .04, drip * .5);
@@ -153,9 +153,23 @@ const TEX = (() => {
     // Boyalı, paslanan metal / kapı boyası
     paint: [1, 1, (u, v, o) => { const n = low(u, v), n2 = mid(u * 2, v * 2), n3 = fine(u * 2, v * 2), f = n * .6 + n2 * .4, k = .88 + n2 * .2; o.r = .56 * k; o.g = .56 * k; o.b = .47 * k; o.h = n2 * .12; o.q = .38 + n2 * .2; const p = smooth(.61, .625, f), ed = smooth(.58, .61, f) * (1 - p); mixc(o, .28, .15, .07, ed * .6); mixc(o, .20 + n3 * .14, .10 + n3 * .06, .05, p); o.h -= p * .5; o.q = lerp(o.q, .9, p); const d = smooth(.5, .9, mid(u * 5, v * .5)); mixc(o, .16, .12, .07, d * .5); }, 4],
     metal: [1, 1, (u, v, o) => { const n = low(u, v), n2 = mid(u * 2, v * 2), n3 = fine(u * 2, v * 2); const k = .30 + n2 * .1; o.r = k; o.g = k * 1.02; o.b = k * 1.02; o.h = n2 * .1; o.q = .34 + n2 * .25; const p = smooth(.5, .62, n * .5 + n2 * .5); mixc(o, .22 + n3 * .14, .11 + n3 * .06, .05, p * .85); o.q = lerp(o.q, .92, p); o.h += p * n3 * .4; }, 4],
-    fabric: [1, 1, (u, v, o) => { const w = Math.sin(u * 800) * Math.sin(v * 800) * .5 + .5, n = low(u, v), n2 = mid(u * 2, v * 2), k = .8 + w * .2; o.r = .50 * k; o.g = .48 * k; o.b = .40 * k; o.h = w * .15 + n2 * .9 + n * 1.4; o.q = .97; const s = smooth(.5, .75, n * .6 + n2 * .4); mixc(o, .20, .14, .08, s * .75); }, 5],
+    fabric: [1, 1, (u, v, o) => { const w = Math.sin(u * 603.1858) * Math.sin(v * 603.1858) * .5 + .5, n = low(u, v), n2 = mid(u * 2, v * 2), k = .8 + w * .2; o.r = .50 * k; o.g = .48 * k; o.b = .40 * k; o.h = w * .06 + n2 * .9 + n * 1.4; o.q = .97; const s = smooth(.5, .75, n * .6 + n2 * .4); mixc(o, .20, .14, .08, s * .5); }, 5],
     skin: [1, 1, (u, v, o) => { const n = mid(u, v), f = fine(u * 3, v * 3), l = smooth(.1, 0, Math.abs(mid(u * 2, v * 2) - .5)); o.r = .60 + n * .09; o.g = .455 + n * .07; o.b = .365 + n * .05; mixc(o, .52, .32, .26, smooth(.55, .9, low(u, v)) * .35); o.h = f * .35 - l * .2; o.q = .46 + f * .16; mixc(o, .3, .2, .13, smooth(.6, .9, low(u + .4, v)) * .3); }, 2.2],
   };
+  // Arda'nın evi: aynı kâğıt, ama bakımlı. Dökülme ve rutubet yok.
+  defs.homewall = [2, 1, (u, v, o) => {
+    const x = u * 6, y = v * 3, n = low(u * 2, v), n2 = mid(u * 4, v * 2), n3 = fine(u * 6, v * 3);
+    if (y < .95) { defs.wallpaper[2](u, v, o); mixc(o, .30, .19, .115, .18); return; }
+    const k = .94 + n2 * .09; o.r = .43 * k; o.g = .385 * k; o.b = .275 * k; if (Math.floor(x / .15) & 1) { o.r *= .90; o.g *= .89; o.b *= .88; }
+    const cx = ((x / .3) % 1) - .5, row = Math.floor(x / .3) & 1, cy = (((y + row * .15) / .3) % 1) - .5, a = Math.atan2(cy, cx), r = Math.hypot(cx, cy);
+    mixc(o, .36, .20, .15, smooth(.015, -.015, r - (.13 + .045 * Math.cos(a * 5))) * .6); mixc(o, .5, .42, .25, smooth(.05, .03, r) * .7);
+    mixc(o, .24, .27, .17, smooth(.025, 0, Math.abs(Math.abs(cx) - .27 - cy * .3) + Math.max(0, Math.abs(cy) - .16)) * .55);
+    o.h = n2 * .05 + n3 * .05; o.q = .86; mixc(o, .20, .16, .10, smooth(.004, .001, Math.abs((x % .75) - .375)) * .35); mixc(o, .24, .20, .13, smooth(.55, .9, n) * .22 + smooth(2.5, 3, y) * .25);
+  }, 4];
+  // Sık dokulu temiz kumaş: kazak, nevresim, otobüs koltuğu
+  defs.linen = [1, 1, (u, v, o) => { const P = 6.2831853, a = Math.sin(u * P * 96), b = Math.sin(v * P * 96), w = ((Math.floor(u * 96) + Math.floor(v * 96)) & 1 ? Math.abs(a) : Math.abs(b)), n = low(u, v), n2 = mid(u * 2, v * 2), k = .80 + w * .07 + n2 * .12 + n * .06; o.r = o.g = o.b = k; o.h = w * .035 + n2 * .5 + n * .9; o.q = .95; }, 3];
+  // Islak kaldırım taşı
+  defs.pavement = [1, 1, (u, v, o) => { const x = u * 4, y = v * 4, r = Math.floor(y / .25), t = tile(x + (r & 1) * .25, y, .25, .004), i = hash((t.i % 16 + 16) % 16, (r % 16 + 16) % 16, 5), n = low(u, v), n2 = mid(u * 2, v * 2), n3 = fine(u * 3, v * 3), k = .27 + i * .09 + n3 * .07; o.r = k; o.g = k * .985; o.b = k * .95; o.h = t.e * .55 + n3 * .22 + (i - .5) * .2; o.q = .52 + n3 * .2; mixc(o, .07, .068, .06, (1 - t.e) * .8); const w = smooth(.46, .64, n * .7 + n2 * .3); mixc(o, o.r * .52, o.g * .53, o.b * .55, w * .8); o.q = lerp(o.q, .22, w * .75); o.h *= 1 - w * .45; }, 5];
   const cache = {};
   const API = {
     aniso: 8, res: 1024, clamp, lerp, smooth, hash,

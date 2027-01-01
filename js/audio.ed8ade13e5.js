@@ -9,7 +9,7 @@ const SND = (() => {
   const rooms={giris:'rain',hastane:'ward',okul:'hall',ev:'rain',bolum2:'ward'};
   const hums=new Map();
   const banks={giris:['jingle'],bolum2:['chalk'],hastane:['jingle'],okul:['giggle','schoolbell','chalk'],ev:['groan']};
-  const common=['gills','talon0','talon1','talon2','bellow','screech','pant','rasp','shriek','rage','impact','hinge','groan','page','folder','handle','shut','bolt','switch','jingle','pursuit'];
+  const common=['dehset','korku0','korku1','korku5','korku6','gills','talon0','talon1','talon2','bellow','screech','pant','rasp','shriek','rage','impact','hinge','groan','page','folder','handle','shut','bolt','switch','jingle','pursuit'];
   const pending=new Map(), layers=new Map();
   let chapter, room, ambience=0, music=true, clock=0, effort=0, tension=0;
   let effects, beds, score, duckBus, reverbGain, playing=false, buried=false;
@@ -99,6 +99,7 @@ const SND = (() => {
     const panic=G.chasing&&!G.dying;
     const danger=panic?(stunned?.19:.57+.2*near):0;
     bed('pursuit',music?danger:0,stunned?.92:1);
+    bed('dehset',G.unarmed?ambience*.16:ambience*(G.dying?.1:.52+.30*fear+.3*tension),1-.05*fear);
     bed(room,ambience*(G.dying?.08:panic?.33:.68-.19*fear),1);
     bed('pant',G.dying?0:cap(effort*.31+fear*.105-.052,0,.345),.9+effort*.22);
     let v=0,pos;
@@ -306,6 +307,24 @@ const SND = (() => {
       const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(430*p,t);o.frequency.linearRampToValueAtTime(690*p,t+d*.3);o.frequency.linearRampToValueAtTime(470*p,t+d);
       for(const [f0,f1,f2,q,a] of [[500,1150,620,4,1],[1700,2500,1900,7,.5],[3300,3700,3300,8,.16]]){const f=c.createBiquadFilter(),a2=c.createGain();f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+d*.4);f.frequency.linearRampToValueAtTime(f2,t+d);a2.gain.value=a;o.connect(f);f.connect(a2);a2.connect(g)}
       g.connect(out);const s=c.createGain();s.gain.value=.16;g.connect(s);s.connect(rev);o.start(t);o.stop(t+d+.05);
+    },
+    // Ensede nefes: hırıltılı, iki vuruşlu.
+    breath(pan=0){
+      if(S.sample('korku5',.6,pan,.92+Math.random()*.12,.12))return;
+      for(const [at,f,v] of [[0,900,.20],[.75,520,.26]]){S.n({f,f2:f*.55,type:'bandpass',q:1.1,d:.85,a:.28,v,at,pan,r:.12});S.n({f:f*3.1,type:'bandpass',q:.7,d:.7,a:.3,v:v*.3,at,pan,r:.1})}
+      S.o({f:54,f2:41,d:1.5,a:.4,v:.10,pan,r:.1});
+    },
+    // Uzaktan gelen tekil sesler: mırıldanan çocuk, sürtünme, metal kapı.
+    eerie(pan=0){
+      const pool=[0,1,6].filter(i=>samples['korku'+i]&&i!==S.lastEerie);if(!pool.length)return false;
+      const i=S.lastEerie=pool[Math.random()*pool.length|0];
+      return S.sample('korku'+i,.42,pan,.93+Math.random()*.1,.55,5200);
+    },
+    // Korkudan hemen önce yükselen uğultu.
+    swell(d=1){
+      if(!c)return;
+      S.n({f:240,f2:2600,type:'bandpass',q:1.2,d:d+.05,a:d*.96,v:.20,r:.35});
+      for(const [f,p] of [[110,-.4],[116.6,.4],[233,0]])S.o({f,f2:f*1.5,d:d+.05,a:d*.96,v:.055,type:'sawtooth',pan:p,r:.3});
     },
     // Vuruştan hemen önceki boşluk: bütün ortam bir anda susar.
     hush(d=.35){

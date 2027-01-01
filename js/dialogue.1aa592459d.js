@@ -240,9 +240,57 @@ const DIALOGUE = (() => {
     "d",
     11.9633,
     14.9883
-  ]
+  ],
+  "Hmm... Tamam, uyandım Boncuk.": ["e", 0.18, 2.835],
+  "Saat ikiyi geçiyor. Kim yazar ki bu saatte?": ["e", 3.015, 5.925],
+  "Ben yokken evi sen bekliyorsun, anlaştık mı?": ["e", 6.105, 8.685],
+  "Karaağaç... Bu adı bir yerden biliyorum.": ["e", 8.865, 11.645],
+  "Pil dolu, kaset takılı. Hastaneyle başlayalım.": ["e", 11.825, 15.005],
+  "Kamerasız çıkmam.": ["e", 15.185, 16.255],
+  "Önce şu e-postaya bir bakayım.": ["e", 16.435, 18.045],
+  "Bu yağmurda sokakta bir tek ben varım.": ["e", 18.225, 20.255],
+  "İşte geldi. Saniyesi saniyesine.": ["e", 20.435, 22.855],
+  "Karaağaç son durak. Benden başka yolcu yok.": ["e", 23.035, 25.6901],
+  "Annem bu hattan hep nefret ederdi. Hiç söylemedi neden.": ["e", 25.8701, 29.3401],
+  "Yolun kenarında biri mi duruyordu?": ["e", 29.5201, 31.2801],
+  "Aynı kişi. Bu imkânsız.": ["e", 31.4601, 33.4601],
+  "Yok. Kimse yok. Uykum açılmamış, o kadar.": ["e", 33.6401, 38.0501],
+  "Karaağaç Devlet Hastanesi. Geldik.": ["e", 38.2301, 40.5901],
+  "Kendi adresim. Bu kez gizlememiş.": ["f", 0.18, 2.47],
+  "Bu koridora geldiğimi hatırlamıyorum.": ["f", 2.65, 4.48],
+  "Tarihi şifre yapmışlar. Gün, sonra ay.": ["f", 4.66, 7.68],
+  "B odası. Anahtarı nöbet masasında.": ["f", 7.86, 10.33],
+  "Üzerinde B yazıyor.": ["f", 10.51, 11.84],
+  "Ses, görüntü, bitiş. Her biri bir rakam.": ["f", 12.02, 15.13],
+  "Olmadı. Nöbet kâğıdındaki tarihe bakmalıyım.": ["f", 15.31, 17.97],
+  "Olmadı. Bölümlerin sırasına bakmalıyım.": ["f", 18.15, 20.46],
+  "Resimdeki koridor bu. Bizim durduğumuz yer boş.": ["f", 20.64, 23.86],
+  "E-postayı ben hazırlamışım. Dosyaya da ben yazmışım.": ["f", 24.04, 27.12],
+  "Sen çıkmak istemişsin. Kaydını oradan kesmişler.": ["f", 27.3, 30.38],
+  "Koridorun sonunda. Kapı açık.": ["f", 30.56, 32.59],
+  "İki sandalye. Birinde benim adım var.": ["f", 32.77, 35.06],
+  "Kayıt, söylediğin son cümleyi duymamış.": ["f", 35.24, 37.83],
+  "Deniz çıksın. Onun yerine ben beklerim.": ["f", 38.01, 40.2],
+  "Bu kayıt burada kalsın. Ben çıkıyorum.": ["f", 40.38, 42.43],
+  "Deniz oyundan çıktı. Kimse yerine geçmeyecek.": ["f", 42.61, 45.21],
+  "Televizyondaki isim değişti.": ["f", 45.39, 47.15],
+  "Sana yeni bir söz vermeyeceğim.": ["f", 47.33, 48.97],
+  "Çıkmak için bulunman gerekmiyordu.": ["f", 49.15, 51.02],
+  "Biliyorum. Saymayı bıraktım.": ["f", 51.2, 52.99],
+  "Biraz önce de öyle dedin.": ["g", 0.18, 1.8913],
+  "Cümlemin sonunu burada bıraktılar.": ["g", 2.0713, 4.4013],
+  "Resme bak. Dün ne bıraktığını göreceksin.": ["g", 4.5812, 7.4313],
+  "Ben artık oynamıyorum.": ["g", 7.6113, 9.3613],
+  "Bunu söyledim. Sonra yine saklanıyordum.": ["g", 9.5412, 12.4313],
+  "Dışarıda bittiyse bile burada aynı yerdeyim.": ["g", 12.6113, 15.5612],
+  "Resimdeki kapı açıldı. D odasına koş.": ["g", 15.7413, 18.7312],
+  "Ötekine oturman gerekmiyor.": ["g", 18.9112, 21.0413],
+  "Bana sobe dersen yine saklandığım yere dönüyorum.": ["g", 21.2213, 24.4213],
+  "Bu kez sonuna kadar söyle.": ["g", 24.6013, 26.6612],
+  "Ben senden bunu istemedim.": ["g", 26.8412, 29.0012],
+  "O zaman burası yine aynı gece.": ["g", 29.1812, 31.9713]
 };
-  const paths = {"a": "audio/voice-a-7667faf8.mp3", "b": "audio/voice-b-5c410a5c.mp3", "c": "audio/voice-c-68433b80.mp3", "d": "audio/voice-d-c73af893.mp3"};
+  const paths = {"a": "audio/voice-a-7667faf8.mp3", "b": "audio/voice-b-5c410a5c.mp3", "c": "audio/voice-c-68433b80.mp3", "d": "audio/voice-d-c73af893.mp3", "e": "audio/voice-e-f5c64d41.mp3", "f": "audio/voice-f-01f6db54.mp3", "g": "audio/voice-g-70ebee0b.mp3"};
   const banks = new Map();
   let active = null, serial = 0, paused = false, volume = .94;
   function load(id) {
@@ -258,8 +306,8 @@ const DIALOGUE = (() => {
     return banks.get(id);
   }
   function preload(chapter) {
-    const group = {hastane:'a',okul:'b',ev:'c'}[chapter];
-    for (const id of new Set(['a',group,'d'])) load(id);
+    const group = {giris:['e'],hastane:['a'],okul:['b'],ev:['c'],bolum2:['f','g']}[chapter]||[];
+    for (const id of new Set(['a',...group,'d'])) load(id);
   }
   function stop() {
     serial++;
