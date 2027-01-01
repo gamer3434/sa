@@ -487,7 +487,7 @@ G.haunt();
   $('eTrailer').onclick=$('mTrailer').onclick=()=>{
     cinema.showModal();
     syncMusic();
-    if(!clip.getAttribute('src'))clip.src='fragman.mp4?v=16';
+    if(!clip.getAttribute('src'))clip.src='fragman.mp4?v=17';
     clip.volume=G.opt.vol;clip.muted=G.opt.vol===0;
     clip.play().catch(()=>{ /* The native play control remains available. */ });
   };
