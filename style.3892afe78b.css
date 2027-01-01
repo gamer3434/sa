@@ -188,3 +188,15 @@ body.cine #hud:before,body.cine #hud:after{height:8.5vh}
 body.bare #tl,body.bare #bat,body.bare #spare{display:none!important}
 #end #eCh2{background:#a02b1f;margin-right:.3em}
 @media(max-height:430px){#stage nav button{height:8vh}}
+
+/* Telefon: gereksiz düğmeler gizlenir, koşu halkası */
+#stick.run{border-color:#ffb08a;box-shadow:0 0 0 7px #b5301f59,inset 0 0 18px #b5301f80}#stick.run i{background:#d9583e99}
+body.bare :is(#tC,#tF,#tR,#tRun,#tT){display:none}
+body.cine #touch{opacity:0;pointer-events:none}body.cine #touch *{pointer-events:none!important}
+@media(max-height:440px){body.t #note{top:104px}}
+@media(max-height:440px){#set .box,#pause .box{max-height:calc(100dvh - 20px);overflow:auto}#set{padding-block:10px}}
+@media(max-width:700px) and (orientation:landscape){
+ body.t #sub{left:calc(50% - 20px);bottom:96px;width:50vw;font-size:14px}
+ body.t #act{top:40%}
+ body.t #obj{max-width:44vw;font-size:13px}
+}

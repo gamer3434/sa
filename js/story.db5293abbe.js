@@ -175,7 +175,7 @@ const LEVELS = {
       const charge=()=>{
         G.phase='isik';this.watch=0;G.cam=false;G.stam=1;G.tired=false;
         G.bat=Math.max(.23,G.bat);
-        G.ent.chase(3.85);SND.scream(.37,0,'wail');SND.tension(.93);
+        G.ent.chase(4.02);SND.scream(.37,0,'wail');SND.tension(.93);
         G.obj('Feneri yüzüne tut veya girişe koş!');
         G.note('Işığı yüzünde tut. Giriş arkanda.',3.5);
         G.check=()=>{

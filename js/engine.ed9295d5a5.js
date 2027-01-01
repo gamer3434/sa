@@ -107,7 +107,7 @@ function collide(p, r) { for (let k = 0; k < 3; k++) for (const s of G.level.b.s
 // ---- Oyuncu ----
 G.player = dt => {
   const k = G.keys; let x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + G.mv.x, y = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + G.mv.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } const still = G.freeze || G.seated; if (still) x = y = 0; const mov = Math.min(1, l) * (still ? 0 : 1);
-  let run = (k.ShiftLeft || k.ShiftRight || G.runHeld) && mov > .3 && G.stam > 0 && !G.cam; if (G.tired) { run = false; if (G.stam > .35) G.tired = false; } G.stam = TEX.clamp(G.stam + (run ? -dt / (G.chasing ? 14 : 6.5) : dt / 5)); if (G.stam <= 0) G.tired = true;
+  let run = (k.ShiftLeft || k.ShiftRight || G.runHeld) && mov > .3 && G.stam > 0 && !G.cam; if (G.tired) { run = false; if (G.stam > .35) G.tired = false; } G.stam = TEX.clamp(G.stam + (run ? -dt / (G.chasing ? 9.5 : 6.5) : dt / 5)); if (G.stam <= 0) G.tired = true;
   const sp = (run ? 4.5 : G.cam ? 1.35 : 1.85) * (y < 0 ? .75 : 1), s = Math.sin(G.yaw), c = Math.cos(G.yaw), tx = (x * c - y * s) * sp, tz = (-x * s - y * c) * sp, a = 1 - Math.exp(-dt * 10); G.vel.x += (tx - G.vel.x) * a; G.vel.z += (tz - G.vel.z) * a;
   const ox = G.pos.x, oz = G.pos.z; G.pos.x += G.vel.x * dt; G.pos.z += G.vel.z * dt; if (!G.seated) collide(G.pos, .27); const gy = G.level.ground ? G.level.ground(G.pos.x, G.pos.z, G.pos.y) : 0; G.pos.y += (gy - G.pos.y) * (1 - Math.exp(-dt * 14)); const v = Math.hypot(G.pos.x - ox, G.pos.z - oz) / Math.max(dt, .001);
   const ob = G.bob; G.bob += v * dt * (run ? 2.22 : 3.46); G.sprinting=!!run && v>2.2; if (Math.floor(ob / Math.PI) !== Math.floor(G.bob / Math.PI) && v > .2 && mov > .05) SND.step(G.level.step, run); G.amp = TEX.lerp(G.amp || 0, Math.min(1, v / 2.2) * (run ? 1.5 : 1), 1 - Math.exp(-dt * 6));
@@ -209,7 +209,7 @@ G.ent = {
   },
   chase(speed){
     NAV.t=0;NAV.at=null;
-    this.mode='chase';this.sp=speed;this.t=this.lit=this.stun=this.blind=0;
+    this.mode='chase';this.sp=speed;this.surge=2.4;this.gap=2.1+Math.min(2.4,.8*(G.tries||0));this.t=this.lit=this.stun=this.blind=0;
     G.chasing=true;G.cam=false;G.selfie=0;
   },
   tick(dt){
@@ -254,7 +254,16 @@ G.ent = {
         G.note('Sendeledi! Çıkışa koş.',1.5);
       }
       if(!hunt&&(!clear||this.t>13||G.freeze))return this.vanish(true);
-      const v=hunt?this.sp+Math.min(1.6,Math.max(0,d-5)*.18):this.seen?1.65:2.22;
+      let v=this.seen?1.65:2.22;
+      if(hunt){
+        // Ense takibi: temiz koşan kurtulur, duraksayan yakalanır. Ara sıra öne atılır, sonra soluklanır.
+        v=this.sp-.2+Math.min(2.1,Math.max(0,d-this.gap)*.45);
+        this.surge-=dt;
+        if(this.surge<0&&!this.stun){
+          if(this.surge>-.42)v+=2.1;else if(this.surge>-.85)v-=1.5;else this.surge=2.1+Math.random()*1.5;
+          if(!this.roar){this.roar=1;const x=p.x-G.pos.x,z=p.z-G.pos.z;SND.scream(.34,Math.max(-1,Math.min(1,(x*Math.cos(G.yaw)-z*Math.sin(G.yaw))/d)),'rage');G.shake=Math.max(G.shake,.16)}
+        }else this.roar=0;
+      }
       if(!this.stun && this.t>(hunt?.55:1.2)){
         const to=NAV.next(p,dt);
         if(to){

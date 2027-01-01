@@ -312,7 +312,7 @@ for (const s of CH2.sonlar) ENDS[s.id] = [s.ad, s.metin];
       const nv = CH2.gece_gorusu_yazilari; G.nvText(nv[0].yazi, -1.83, 1.55, -2.2, 2, Math.PI / 2, 'c2nv0', nv[0].kayit_adi); G.nvText(nv[1].yazi, -7.27 + .03, 2.3, -20.6, 1.6, Math.PI / 2, 'c2nv1', nv[1].kayit_adi); G.nvText(nv[2].yazi, 7.47, .98, -23.4, 1.2, -Math.PI / 2, 'c2nv2', nv[2].kayit_adi);
     },
     chase() {
-      const L = this.L; G.phase = 'kac'; G.stam = 1; G.tired = false; G.cam = false; const a = door('ana'); a.want = 0; a.jam = 1; if (this.chased++) { G.yaw = 0; G.pitch = 0; G.lag = null; } G.ent.show(0, -14.2); G.ent.chase(4.25); SND.scream(.5, 0, 'wail'); SND.tension(1); G.obj(H.kovalamaca);
+      const L = this.L; G.phase = 'kac'; G.stam = 1; G.tired = false; G.cam = false; const a = door('ana'); a.want = 0; a.jam = 1; if (this.chased++) { G.yaw = 0; G.pitch = 0; G.lag = null; } G.ent.show(0, -14.2); G.ent.chase(4.42); SND.scream(.5, 0, 'wail'); SND.tension(1); G.obj(H.kovalamaca);
       G.check = () => { G.pos.set(.4, 0, -24); for (const l of L) l.k = 1; this.chase(); }; this.up = () => { for (const l of L) if (l.pos.z > E3.ent.position.z - 3 && l.k) { l.k = 0; SND.flick(); } };
     },
     async final() {

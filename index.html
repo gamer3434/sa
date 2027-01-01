@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000"><meta property="og:title" content="SKETCHER"><meta property="og:image" content="img/kapak.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23080808'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23b3140e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.9b50b57b27.css"></head>
+<link rel="stylesheet" href="style.3892afe78b.css"></head>
 <body>
 <canvas id="c" aria-label="Oyun görüntüsü"></canvas>
 <div id="hud" hidden>
@@ -21,7 +21,7 @@
 <div id="lids" hidden><i></i><i></i></div><div id="fade"></div><div id="card"></div>
 
 <dialog id="cinema" aria-label="Oynanış fragmanı">
-  <video id="trailer" controls playsinline preload="none" aria-label="SKETCHER • Kayıt 047"><track default kind="captions" srclang="tr" label="Türkçe" src="fragman.vtt?v=15"></video>
+  <video id="trailer" controls playsinline preload="none" aria-label="SKETCHER • Kayıt 047"><track default kind="captions" srclang="tr" label="Türkçe" src="fragman.vtt?v=16"></video>
   <button id="filmX" aria-label="Fragmanı kapat">Kapat ×</button>
 </dialog>
 <section id="menu" class="scr">
@@ -66,10 +66,10 @@
 <section id="set" class="scr ov" hidden><div class="box"><h2>Ayarlar</h2>
   <label for="sSens">Bakış hassasiyeti<input id="sSens" type="range" min=".3" max="2.5" step=".05"></label><label for="sVol">Genel ses<input id="sVol" type="range" min="0" max="1" step=".05"></label><label for="sSpeech">Konuşma sesi<input id="sSpeech" type="range" min="0" max="1" step=".01"></label><label for="sFx">Ortam ve efektler<input id="sFx" type="range" min="0" max="1" step=".01"></label><label for="sChase">Takip müziği<input id="sChase" type="range" min="0" max="1" step=".01"></label><label for="sBri">Parlaklık<input id="sBri" type="range" min=".6" max="2" step=".05"></label>
   <label for="sGfx">Grafik<select id="sGfx"><option value="auto">Otomatik</option><option value="low">Düşük</option><option value="mid">Orta</option><option value="high">Yüksek</option><option value="ultra">Ultra</option></select></label>
-  <p id="gfxHint" hidden>Doku kalitesi ve bazı ışık ayarları sayfa yenilendiğinde uygulanır.</p><div class="keys"><p><b>Bilgisayar:</b> WASD yürü, fare bak, Shift koş, F fener, C kamera, E incele, R pil değiştir, Tab belgeler, Esc duraklat.</p><p><b>Telefon:</b> Soldaki joystick ile yürü, koşmak için Koş düğmesini basılı tut. Sağda parmağını sürükleyerek bak.</p></div><button id="setX">Tamam</button></div></section>
+  <p id="gfxHint" hidden>Doku kalitesi ve bazı ışık ayarları sayfa yenilendiğinde uygulanır.</p><div class="keys"><p><b>Bilgisayar:</b> WASD yürü, fare bak, Shift koş, F fener, C kamera, E incele, R pil değiştir, Tab belgeler, Esc duraklat.</p><p><b>Telefon:</b> Soldaki joystick ile yürü, sonuna kadar itince ya da Koş düğmesine dokununca koşarsın. Sağda parmağını sürükleyerek bak.</p></div><button id="setX">Tamam</button></div></section>
 <section id="cred" class="scr ov" hidden><div class="box"><h2>Krediler</h2><p>Hikâye ve yaratık tasarımı: gamer3434. Bölüm 2 metni: GPT.</p><p>Oyun: Claude Code ile yapıldı. 3B motor: three.js (MIT).</p><p>Yazı tipleri: Oswald, Courier Prime, Caveat, VT323 (OFL).</p><p>Arda ve Gizemli Ses için yapay zekâyla özgün Türkçe sesler üretildi.</p><p>Bulunan sonlar: <b id="crEnd"></b></p><button id="credX">Kapat</button></div></section>
 <section id="end" class="scr" hidden><div><p id="eName"></p><p id="eText"></p><h1>KAYIT SONLANDI</h1><p id="eQ">“ARDA'NIN HİKÂYESİ DAHA YENİ BAŞLIYOR...”</p><p id="eStat"></p><button id="eCh2">Bölüm 2</button> <button id="eTrailer">Fragmanı izle</button> <button id="eGo">Ana menü</button></div></section>
 <section id="off" class="scr" hidden><div><p>Kamera kapandı. Sekmeyi kapatabilirsin.</p><button id="offX">Menüye dön</button></div></section>
 <section id="rot"><p>Telefonu yatay çevir</p></section>
-<script src="vendor/three.min.js"></script><script src="js/textures.1d4cf90094.js"></script><script src="js/patient.0db2aa6d17.js"></script><script src="js/build.9351cb5a5c.js"></script><script src="js/audio.05ff8be316.js"></script><script src="js/engine.359bd5a232.js"></script><script src="js/story.ab24611894.js"></script><script src="js/prologue.41463c51c5.js"></script><script src="js/chapter2.f7a698dad5.js"></script><script src="js/dialogue.1aa592459d.js"></script><script src="js/main.9e2bc0a305.js"></script>
+<script src="vendor/three.min.js"></script><script src="js/textures.1d4cf90094.js"></script><script src="js/patient.0db2aa6d17.js"></script><script src="js/build.9351cb5a5c.js"></script><script src="js/audio.05ff8be316.js"></script><script src="js/engine.ed9295d5a5.js"></script><script src="js/story.db5293abbe.js"></script><script src="js/prologue.41463c51c5.js"></script><script src="js/chapter2.fa1df9fb7a.js"></script><script src="js/dialogue.1aa592459d.js"></script><script src="js/main.a2742d1f5a.js"></script>
 </body></html>

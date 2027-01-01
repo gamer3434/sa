@@ -24,7 +24,7 @@
     const my = ++tok; $('fade').style.transition=''; G.noise=0;G.dying=0; enter('load'); cur=null; el.sub.textContent=''; DIALOGUE.preload(ch); SND.chapter(ch); G.stalk = null; SND.ambient(0); SND.tension(0); for (const u of UI) show(u, false); show('load'); show('menu', false); show('mail', false); show('end', false); const tipsNow = ch === 'bolum2' ? CH2.ipuclari : tips; $('ltip').textContent = ch === 'giris' ? 'Uyarı: Bu oyunda ani yüksek sesler ve yanıp sönen ışıklar var. Kulaklık önerilir.' : tipsNow[Math.random() * tipsNow.length | 0]; $('fade').style.opacity = 1; prog('Hazırlanıyor', .03); await tick(); MODELS.preload(); TEX.init(); await Promise.race([Promise.all(['600 20px Oswald', '600 20px Caveat', '700 20px "Courier Prime"', '20px VT323'].map(f => document.fonts.load(f, 'ĞİŞğış'))), new Promise(r => setTimeout(r, 2500))]).catch(() => { });
     if (!E3.r) { prog('Kamera hazırlanıyor', .08); await tick(); E3.init(); } const def = LEVELS[ch], miss = def.need.filter(n => !TEX.has(n)); for (let i = 0; i < miss.length; i++) { prog('Mekân kuruluyor', .1 + .55 * i / miss.length); await tick(); TEX.get(miss[i]); } if (!E3.hand) { prog('Kamera hazırlanıyor', .68); await MODELS.preload(); E3.models(); }
     if (G.level) { E3.scene.remove(G.level.b.root); G.level.b.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const l of G.level.b.lamps) l.bulb.dispose(); } prog('Işıklar kuruluyor', .75); await tick();
-    const L = G.level = def; L.b = new Builder(); L.b.rnd = 4711; L.nv = []; L.up = null; Object.assign(G, { acts: [], anoms: [], zones: [], timers: [], subs: [], items: {}, phase: '', check: null, freeze: false, disturb: 0, selfie: 0, entNv: false, cam: false, camT: 0, light: true, glitchA: 0, stam: 1, tired: false, chasing: false, stalkT: 40, eerie: 12 + Math.random() * 9, dread: 0, clock: L.clock, shake: 0, lag: null, fear: 0, unarmed: false, seated: false, black: 0 }); document.body.classList.remove('bare', 'cine'); $('lids').hidden = true; G.vel.set(0, 0, 0); for (const p of E3.pool) p.userData.l = null; G.ent.hide(); L.build(L.b); L.b.flush(); E3.scene.add(L.b.root); if (ch === 'ev') tvScene(); G.pos.set(L.spawn[0], 0, L.spawn[1]); G.yaw = L.spawn[2]; G.pitch = -.05; if (G.bat < .35) G.bat = .35; if (G.spare < 1) G.spare = 1; $('place').textContent = L.place; G.chapter = ch; if (fresh !== 'menu') { saveState(ch); $('mCont').disabled = false; }
+    const L = G.level = def; L.b = new Builder(); L.b.rnd = 4711; L.nv = []; L.up = null; Object.assign(G, { acts: [], anoms: [], zones: [], timers: [], subs: [], items: {}, phase: '', check: null, freeze: false, disturb: 0, selfie: 0, entNv: false, cam: false, camT: 0, light: true, glitchA: 0, stam: 1, tired: false, chasing: false, stalkT: 40, eerie: 12 + Math.random() * 9, dread: 0, clock: L.clock, shake: 0, lag: null, fear: 0, unarmed: false, seated: false, black: 0, tries: 0 }); document.body.classList.remove('bare', 'cine'); $('lids').hidden = true; G.vel.set(0, 0, 0); for (const p of E3.pool) p.userData.l = null; G.ent.hide(); L.build(L.b); L.b.flush(); E3.scene.add(L.b.root); if (ch === 'ev') tvScene(); G.pos.set(L.spawn[0], 0, L.spawn[1]); G.yaw = L.spawn[2]; G.pitch = -.05; if (G.bat < .35) G.bat = .35; if (G.spare < 1) G.spare = 1; $('place').textContent = L.place; G.chapter = ch; if (fresh !== 'menu') { saveState(ch); $('mCont').disabled = false; }
     prog('Kayıt başlıyor', .9); await tick(); L.start(); if (my !== tok) return; const hold = G.timers; G.timers = []; E3.scene.updateMatrixWorld(true); const nv = L.nv; for (const o of nv) o.visible = true; E3.ent.visible = true; E3.r.compile(E3.scene, E3.cam); if (E3.tvs) E3.r.compile(E3.tvs.scene, E3.tvs.cam); for (const o of nv) o.visible = false; G.player(.016); E3.lights(.016);
     // Yaratığı bir kez görünmeden çiz: ilk korkutmada kare takılmasın.
     { const f = G.fwd(), c = E3.cam.position; E3.ent.position.set(c.x + f.x * 2.5, c.y - 1.5, c.z + f.z * 2.5); for (const p of E3.pool) p.shadow.needsUpdate = true; E3.render(); } E3.ent.visible = false; for (const p of E3.pool) p.shadow.needsUpdate = true; G.camT = 1; E3.render(); G.camT = 0; E3.render(); prog('Kayıt başlıyor', 1); G.timers = hold;
@@ -34,14 +34,14 @@
   G.caught = () => {
     if(G.dying)return;
     DIALOGUE.stop();G.subs.length=0;cur=null;el.sub.textContent='';
-    G.dying=1;G.freeze=true;G.cam=false;G.selfie=0;G.vel.set(0,0,0);
+    G.tries=(G.tries||0)+1;G.dying=1;G.freeze=true;G.cam=false;G.selfie=0;G.vel.set(0,0,0);
     G.ent.mode='hold';G.ent.t=0;G.ent.lit=0;G.ent.script=null;
     // Cut directly to the attacker, even if the player was running away.
     const p=E3.ent.position;
     G.yaw=Math.atan2(G.pos.x-p.x,G.pos.z-p.z);G.pitch=0;G.lag=null;G.camT=0;
     E3.cam.rotation.set(0,G.yaw,0);E3.cam.updateMatrixWorld();
     G.ent.tick(0);
-    SND.rush(.59);SND.sting(.41);SND.scream(.63,0,'rage');
+    if(G.touch)navigator.vibrate?.([120,30,420]);SND.rush(.59);SND.sting(.41);SND.scream(.63,0,'rage');
     if(!calm){G.shake=.5;G.glitch(.14,.1);G.punch=1}
     const my = tok; G.after(.36,() => {
       if (my !== tok) return;
@@ -118,7 +118,7 @@ G.haunt();
         const dx=x-G.pos.x,dz=z-G.pos.z,d=Math.hypot(dx,dz);
         const stop=Math.min(d,calm?1.12:.66)/Math.max(d,.001);
         landing=V3(G.pos.x+dx*stop,y+.095,G.pos.z+dz*stop);
-        SND.hit(calm?volume:Math.min(1,volume*2.1),pan,cry||'rage');
+        SND.hit(calm?volume:Math.min(1,volume*2.1),pan,cry||'rage');if(G.touch)navigator.vibrate?.([90,40,260]);
         if(!calm){G.shake=.5;G.glitch(.16,.12);G.punch=1}
       }
       if(t-start>=duration){
@@ -230,27 +230,33 @@ G.haunt();
   const look = (x, y, k) => { if (G.freeze && !G.selfie && G.dying) return; G.yaw -= x * k * G.opt.sens; G.pitch = TEX.clamp(G.pitch - y * k * G.opt.sens, -1.35, 1.35); }; const cv = $('c'); let drag = null;
   cv.addEventListener('click', () => { if (G.state === 'play' && !G.touch) lockP(); }); addEventListener('mousemove', e => { if (G.state !== 'play' || G.touch) return; if (document.pointerLockElement) look(TEX.clamp(e.movementX, -250, 250), TEX.clamp(e.movementY, -250, 250), .0019); else if (e.buttons & 1 && e.target === cv) look(e.movementX, e.movementY, .004); }); addEventListener('mousedown', e => { if (e.button === 2 && G.state === 'play') doCam(); }); addEventListener('contextmenu', e => e.preventDefault());
   // dokunmatik
-  const ptr = {}; const nub = $('stick').firstElementChild; cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || G.state !== 'play') return; if (!G.touch) return; const l = e.clientX < innerWidth * .42 && !Object.values(ptr).some(p => p.l); ptr[e.pointerId] = { l, x: e.clientX, y: e.clientY }; if (l) { const s = $('stick').style, q = $('touch').getBoundingClientRect(); s.left = Math.max(8, e.clientX - 66) + 'px'; s.bottom = Math.max(8, q.height - e.clientY - 66) + 'px'; } try { cv.setPointerCapture(e.pointerId); } catch (_) { } }); cv.addEventListener('pointermove', e => { const p = ptr[e.pointerId]; if (!p) return; const x = e.clientX - p.x, y = e.clientY - p.y; if (p.l) { const R = 52, d = Math.hypot(x, y), k = d > R ? R / d : 1; G.mv = { x: x * k / R, y: -y * k / R }; if (d < 7) G.mv.x = G.mv.y = 0; nub.style.transform = `translate(${x * k}px,${y * k}px)`; } else { look(x, y, .0048); p.x = e.clientX; p.y = e.clientY; } }); const upP = e => { const p = ptr[e.pointerId]; if (p && p.l) { G.mv = { x: 0, y: 0 }; nub.style.transform = ''; $('stick').style.left = $('stick').style.bottom = ''; } delete ptr[e.pointerId]; }; cv.addEventListener('pointerup', upP); cv.addEventListener('pointercancel', upP); for (const [i, f] of [['tE', doAct], ['tC', doCam], ['tF', doLight], ['tR', doBat], ['tT', arch], ['tP', pause]]) $(i).addEventListener(i === 'tE' || i === 'tT' || i === 'tP' ? 'click' : 'pointerdown', e => { e.preventDefault(); if (G.state === 'play') f(); }); if (G.touch) document.body.classList.add('t');
+  const ptr = {}; const nub = $('stick').firstElementChild; cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || G.state !== 'play') return; if (!G.touch) return; const l = e.clientX < innerWidth * .42 && !Object.values(ptr).some(p => p.l); ptr[e.pointerId] = { l, x: e.clientX, y: e.clientY }; if (l) { const s = $('stick').style, q = $('touch').getBoundingClientRect(); s.left = Math.max(8, e.clientX - 66) + 'px'; s.bottom = Math.max(8, q.height - e.clientY - 66) + 'px'; } try { cv.setPointerCapture(e.pointerId); } catch (_) { } }); cv.addEventListener('pointermove', e => { const p = ptr[e.pointerId]; if (!p) return; const x = e.clientX - p.x, y = e.clientY - p.y; if (p.l) { const R = 52, d = Math.hypot(x, y), k = d > R ? R / d : 1; G.mv = { x: x * k / R, y: -y * k / R }; if (d < 7) G.mv.x = G.mv.y = 0; stickRun(d > R * 1.35 ? 1 : d < R * .95 ? 0 : -1); nub.style.transform = `translate(${x * k}px,${y * k}px)`; } else { look(x, y, .0048); p.x = e.clientX; p.y = e.clientY; } }); const upP = e => { const p = ptr[e.pointerId]; if (p && p.l) { runLatch = 0; stickRun(0); syncRun(); G.mv = { x: 0, y: 0 }; nub.style.transform = ''; $('stick').style.left = $('stick').style.bottom = ''; } delete ptr[e.pointerId]; }; cv.addEventListener('pointerup', upP); cv.addEventListener('pointercancel', upP); for (const [i, f] of [['tE', doAct], ['tC', doCam], ['tF', doLight], ['tR', doBat], ['tT', arch], ['tP', pause]]) $(i).addEventListener(i === 'tE' || i === 'tT' || i === 'tP' ? 'click' : 'pointerdown', e => { e.preventDefault(); if (G.state === 'play') f(); }); if (G.touch) document.body.classList.add('t');
   // ---- Menü ----
   const runButton = $('tRun');
-  let runningPointer = null;
+  let runningPointer = null, runLatch = 0, stickFull = 0;
   function stopRun(e) {
     if (e && e.pointerId !== runningPointer) return;
-    runningPointer = null;
-    G.runHeld = false;
-    runButton.classList.remove('on');
-    runButton.setAttribute('aria-pressed', 'false');
+    runningPointer = null; stickFull = 0;
+    runLatch = 0; syncRun();
   }
+  // Koşu üç yoldan açılır: joystick'i sonuna itmek, Koş'u basılı tutmak ya da bir kez dokunup kilitlemek.
+  function syncRun() {
+    const on = !!(stickFull || runningPointer !== null || runLatch);
+    G.runHeld = on; $('stick').classList.toggle('run', !!stickFull);
+    runButton.classList.toggle('on', on); runButton.setAttribute('aria-pressed', String(on));
+  }
+  function stickRun(v) { if (v < 0 || !!v === !!stickFull) return; stickFull = v; if (v) navigator.vibrate?.(12); syncRun(); }
+  let runX = 0, runY = 0, runT = 0, runMoved = 0;
   runButton.addEventListener('pointerdown', e => {
     if (!G.touch || G.state !== 'play' || runningPointer !== null) return;
-    e.preventDefault();
-    runningPointer = e.pointerId;
-    runButton.setPointerCapture(e.pointerId);
-    G.runHeld = true;
-    runButton.classList.add('on');
-    runButton.setAttribute('aria-pressed', 'true');
+    e.preventDefault(); runningPointer = e.pointerId; runX = e.clientX; runY = e.clientY; runT = performance.now(); runMoved = 0;
+    try { runButton.setPointerCapture(e.pointerId); } catch (_) { }
+    syncRun();
   });
-  for (const event of ['pointerup','pointercancel','lostpointercapture']) runButton.addEventListener(event, stopRun);
+  // Koşarken aynı parmakla bakılabilir.
+  runButton.addEventListener('pointermove', e => { if (e.pointerId !== runningPointer) return; const x = e.clientX - runX, y = e.clientY - runY; runMoved += Math.hypot(x, y); look(x, y, .0048); runX = e.clientX; runY = e.clientY; });
+  runButton.addEventListener('pointerup', e => { if (e.pointerId !== runningPointer) return; runningPointer = null; runLatch = performance.now() - runT < 260 && runMoved < 14 ? +!runLatch : 0; syncRun(); });
+  for (const event of ['pointercancel','lostpointercapture']) runButton.addEventListener(event, e => { if (e.pointerId === runningPointer) { runningPointer = null; syncRun(); } });
   addEventListener('blur', () => stopRun());
   function inputMode(touch) {
     if (G.touch === touch) return;
@@ -314,7 +320,7 @@ G.haunt();
   $('eTrailer').onclick=$('mTrailer').onclick=()=>{
     cinema.showModal();
     syncMusic();
-    if(!clip.getAttribute('src'))clip.src='fragman.mp4?v=15';
+    if(!clip.getAttribute('src'))clip.src='fragman.mp4?v=16';
     clip.volume=G.opt.vol;clip.muted=G.opt.vol===0;
     clip.play().catch(()=>{ /* The native play control remains available. */ });
   };

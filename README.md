@@ -8,7 +8,7 @@ Tarayıcıda oynanan, Türkçe, birinci şahıs 3B korku oyunu. Paranormal içer
 
 | | Bilgisayar | Telefon (yatay) |
 |---|---|---|
-| Yürü / koş | WASD / Shift | Soldaki joystick / Koş düğmesini basılı tut |
+| Yürü / koş | WASD / Shift | Soldaki joystick / Joystick'i sonuna kadar it ya da Koş düğmesine dokun |
 | Bak | Fare | Sağda parmakla sürükle |
 | Fener / pil değiştir | F / R | Fener / Pil |
 | Kamera | C ya da sağ tık | Kamera |
