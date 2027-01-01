@@ -196,6 +196,7 @@ G.ent = {
   show(x,z,y=0,face=true) {
     const e=E3.ent;
     e.visible=true; e.position.set(x,y,z);
+    e.rotation.set(0,e.rotation.y,0,'YXZ');e.userData.reach=0;
     if(face)this.face();
     e.userData.grab=0;e.userData.onSnap=()=>{if(G.state!=='play'||G.dying||this.still)return;const q=e.position,X=q.x-G.pos.x,Z=q.z-G.pos.z,D=Math.max(1,Math.hypot(X,Z));if(D<14)SND.crack(.5/(1+D*.16),.9*(X*Math.cos(G.yaw)-Z*Math.sin(G.yaw))/D)};
     Object.assign(this,{mode:'stand',lastX:x,lastZ:z,stride:.42,t:0,lit:0,stun:0,blind:0,seen:false,script:null});
@@ -203,7 +204,7 @@ G.ent = {
   hide() {
     E3.ent.visible=false;this.mode='off';this.lit=0;this.script=null;G.chasing=false;
   },
-  head(){return E3.ent.position.clone().add(V3(0,1.6,0))},
+  head(){return E3.ent.position.clone().add(V3(0,E3.ent.rotation.z>2?-1.5:1.6,0))},
   face(){
     const p=E3.ent.position;
     E3.ent.rotation.y=Math.atan2(G.pos.x-p.x,G.pos.z-p.z);

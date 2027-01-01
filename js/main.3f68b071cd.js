@@ -25,9 +25,9 @@
     if (!E3.r) { prog('Kamera hazırlanıyor', .08); await tick(); E3.init(); } const def = LEVELS[ch], miss = def.need.filter(n => !TEX.has(n)); for (let i = 0; i < miss.length; i++) { prog('Mekân kuruluyor', .1 + .55 * i / miss.length); await tick(); TEX.get(miss[i]); } if (!E3.hand) { prog('Kamera hazırlanıyor', .68); await MODELS.preload(); E3.models(); }
     if (G.level) { E3.scene.remove(G.level.b.root); G.level.b.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const l of G.level.b.lamps) l.bulb.dispose(); } prog('Işıklar kuruluyor', .75); await tick();
     const L = G.level = def; L.b = new Builder(); L.b.rnd = 4711; L.nv = []; L.up = null; Object.assign(G, { acts: [], anoms: [], zones: [], timers: [], subs: [], items: {}, phase: '', check: null, freeze: false, disturb: 0, selfie: 0, entNv: false, cam: false, camT: 0, light: true, glitchA: 0, stam: 1, tired: false, chasing: false, stalkT: 40, eerie: 12 + Math.random() * 9, dread: 0, clock: L.clock, shake: 0, lag: null, fear: 0, unarmed: false, seated: false, black: 0, tries: 0 }); document.body.classList.remove('bare', 'cine'); $('lids').hidden = true; G.vel.set(0, 0, 0); for (const p of E3.pool) p.userData.l = null; G.ent.hide(); L.build(L.b); L.b.flush(); E3.scene.add(L.b.root); if (ch === 'ev') tvScene(); G.pos.set(L.spawn[0], 0, L.spawn[1]); G.yaw = L.spawn[2]; G.pitch = -.05; if (G.bat < .35) G.bat = .35; if (G.spare < 1) G.spare = 1; $('place').textContent = L.place; G.chapter = ch; if (fresh !== 'menu') { saveState(ch); $('mCont').disabled = false; }
-    prog('Kayıt başlıyor', .9); await tick(); L.start(); if (my !== tok) return; const hold = G.timers; G.timers = []; E3.scene.updateMatrixWorld(true); const nv = L.nv; for (const o of nv) o.visible = true; E3.ent.visible = true; E3.r.compile(E3.scene, E3.cam); if (E3.tvs) E3.r.compile(E3.tvs.scene, E3.tvs.cam); for (const o of nv) o.visible = false; G.player(.016); E3.lights(.016);
+    attack.reset(true); prog('Kayıt başlıyor', .9); await tick(); L.start(); if (my !== tok) return; const hold = G.timers; G.timers = []; E3.scene.updateMatrixWorld(true); const nv = L.nv; for (const o of nv) o.visible = true; E3.ent.visible = true; E3.r.compile(E3.scene, E3.cam); if (E3.tvs) E3.r.compile(E3.tvs.scene, E3.tvs.cam); for (const o of nv) o.visible = false; G.player(.016); E3.lights(.016);
     // Yaratığı bir kez görünmeden çiz: ilk korkutmada kare takılmasın.
-    { const f = G.fwd(), c = E3.cam.position; E3.ent.position.set(c.x + f.x * 2.5, c.y - 1.5, c.z + f.z * 2.5); for (const p of E3.pool) p.shadow.needsUpdate = true; E3.render(); } E3.ent.visible = false; for (const p of E3.pool) p.shadow.needsUpdate = true; G.camT = 1; E3.render(); G.camT = 0; E3.render(); prog('Kayıt başlıyor', 1); G.timers = hold;
+    { const f = G.fwd(), c = E3.cam.position; attack.warm(c.clone().addScaledVector(f, 2)); E3.ent.position.set(c.x + f.x * 2.5, c.y - 1.5, c.z + f.z * 2.5); for (const p of E3.pool) p.shadow.needsUpdate = true; E3.render(); } attack.reset(); E3.ent.visible = false; for (const p of E3.pool) p.shadow.needsUpdate = true; G.camT = 1; E3.render(); G.camT = 0; E3.render(); prog('Kayıt başlıyor', 1); G.timers = hold;
     show('load', false); $('card').innerHTML = `<h2>${L.card[0]}</h2><p>${L.card[1]}</p>`; $('card').classList.add('on'); enter('play'); SND.opening(); G.freeze = true; await new Promise(r => setTimeout(r, G.fast ? 50 : 1450)); if (my !== tok) return; $('card').classList.remove('on'); $('fade').style.opacity = 0; G.freeze = false; if (!G.touch && !document.pointerLockElement) G.note('Bakmak için ekrana tıkla', 4);
   } G.load = load;
   G.next = ch => { G.freeze = true; $('fade').style.opacity = 1; SND.ambient(0); setTimeout(() => load(ch), 850); };
@@ -62,8 +62,9 @@
       G.dread = Math.max(0, G.dread - dt);
       G.black = Math.max(0, (G.black || 0) - dt);
       document.body.classList.toggle('cine', !!G.freeze && !G.dying && G.clock - G.level.clock > 2);
-      if (!G.freeze && !G.chasing && !cur && G.ent.mode === 'off' && (!G.phase || G.phase === 'foto') && Math.abs(G.vel.x) + Math.abs(G.vel.z) > .5 && (ambushT -= dt) <= 0) ambushT = G.ambush() ? 55 + Math.random() * 60 : 3;
-      if (!G.freeze && !G.chasing && G.ent.mode==='off' && !cur && G.phase !== 'final' && (G.eerie -= dt) <= 0) {
+      if (!G.freeze && !G.chasing && !cur && !attack.now && G.ent.mode === 'off' && (!G.phase || G.phase === 'foto') && Math.abs(G.vel.x) + Math.abs(G.vel.z) > .5 && (ambushT -= dt) <= 0) ambushT = G.ambush() ? 55 + Math.random() * 60 : 3;
+      attack.tick(dt, cur);
+      if (!G.freeze && !G.chasing && G.ent.mode==='off' && !attack.now && !cur && G.phase !== 'final' && (G.eerie -= dt) <= 0) {
         G.eerie = 23 + Math.random() * 28;
 G.haunt();
       }
@@ -189,7 +190,152 @@ G.haunt();
     return null;
   };
   let ambushT=70;
+  // ---- Pusu saldırıları: tavandan inme ve kapı aralığından uzanma ----
+  // Öldürmezler: feneri sarsar, korkuyu yükseltirler. Kovalama ya da yakalanma başlarsa hemen geri çekilirler.
+  const attack=G.attack={
+    now:null,cool:38,seen:{},
+    parts(){
+      if(this.fx)return this.fx;
+      const g=new THREE.Group(),n=22;
+      const geo=new THREE.TetrahedronGeometry(.04,0),chunks=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:0x8b887a,roughness:1,flatShading:true}),n);chunks.frustumCulled=false;
+      const pos=new Float32Array(90*3),pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+      const dust=new THREE.Points(pg,new THREE.PointsMaterial({color:0x6b6758,size:.015,transparent:true,opacity:.5,depthWrite:false}));dust.frustumCulled=false;
+      const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d');
+      const blob=(r,j,fill)=>{q.beginPath();for(let i=0;i<34;i++){const a=i/34*Math.PI*2,R=r*(1-j*Math.random());q.lineTo(128+Math.cos(a)*R,128+Math.sin(a)*R)}q.closePath();q.fillStyle=fill;q.fill()};
+      blob(120,.3,'rgba(17,16,12,.8)');blob(104,.28,'#070604');blob(92,.25,'#000');
+      q.strokeStyle='rgba(8,7,5,.85)';for(let i=0;i<11;i++){let a=Math.random()*6.3,r=84;q.lineWidth=1+Math.random()*2.4;q.beginPath();q.moveTo(128+Math.cos(a)*r,128+Math.sin(a)*r);while(r<124){r+=9;a+=(Math.random()-.5)*.3;q.lineTo(128+Math.cos(a)*r,128+Math.sin(a)*r)}q.stroke()}
+      const hole=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.5),new THREE.MeshBasicMaterial({color:0x0c0c0c,map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));hole.rotation.x=Math.PI/2;
+      g.add(chunks,dust,hole);E3.scene.add(g);
+      return this.fx={g,chunks,dust,hole,n,c:Array.from({length:n},()=>({p:V3(),v:V3(),r:V3(),s:0})),d:Array.from({length:90},()=>({v:0,x:0,z:0})),life:0,floor:0};
+    },
+    warm(p){const f=this.parts();f.g.visible=f.hole.visible=f.chunks.visible=f.dust.visible=true;f.hole.position.copy(p);this.fall(p,0,1)},
+    reset(all){
+      if(this.now&&this.now.end)this.now.end(true);this.now=null;
+      if(this.fx){this.fx.life=0;this.fx.chunks.visible=this.fx.dust.visible=this.fx.hole.visible=false}
+      if(all){this.cool=38;this.seen={};this.turn=0}
+    },
+    // Sıva tozu, istenirse iri parçalarla birlikte.
+    fall(p,floor,big){
+      const f=this.parts(),a=f.dust.geometry.attributes.position;f.life=2.6;f.floor=floor+.02;f.dust.visible=true;f.chunks.visible=!!big;
+      f.d.forEach((d,i)=>{const r=Math.sqrt(Math.random())*(big?.6:.3),t=Math.random()*6.3;a.setXYZ(i,p.x+Math.cos(t)*r,p.y-.03-Math.random()*.25,p.z+Math.sin(t)*r);d.v=.2+Math.random()*1.5;d.x=(Math.random()-.5)*.35;d.z=(Math.random()-.5)*.35});
+      if(big)for(const k of f.c){const r=.2+Math.random()*.45,t=Math.random()*6.3;k.p.set(p.x+Math.cos(t)*r,p.y-.05,p.z+Math.sin(t)*r);k.v.set(Math.cos(t)*(.3+Math.random()),-Math.random()*1.5,Math.sin(t)*(.3+Math.random()));k.r.set(Math.random()*9,Math.random()*9,0);k.s=.35+Math.random()*1.1}
+      this.dust(0);
+    },
+    dust(dt){
+      const f=this.fx;if(!f||f.life<=0)return;f.life-=dt;
+      const a=f.dust.geometry.attributes.position;
+      f.d.forEach((d,i)=>{const y=a.getY(i);if(y>f.floor){d.v=Math.min(2.6,d.v+dt*1.6);a.setXYZ(i,a.getX(i)+d.x*dt,Math.max(f.floor,y-d.v*dt),a.getZ(i)+d.z*dt)}});
+      a.needsUpdate=true;f.dust.material.opacity=.5*Math.min(1,f.life/.8);
+      if(f.chunks.visible){const o=this.o||=new THREE.Object3D();f.c.forEach((k,i)=>{if(k.p.y>f.floor+.01||k.v.y>0){k.v.y-=9.8*dt;k.p.addScaledVector(k.v,dt);if(k.p.y<=f.floor){k.p.y=f.floor;if(k.v.y<-2)k.v.set(k.v.x*.4,-k.v.y*.22,k.v.z*.4);else k.v.set(0,0,0)}o.rotation.set(k.r.x*=1+dt,k.r.y,0)}else o.rotation.set(k.r.x,k.r.y,0);o.position.copy(k.p);o.scale.setScalar(k.s);o.updateMatrix();f.chunks.setMatrixAt(i,o.matrix)});f.chunks.instanceMatrix.needsUpdate=true}
+      if(f.life<=0)f.dust.visible=false;
+    },
+    free(){return G.state==='play'&&!G.freeze&&!G.dying&&!G.chasing&&!G.seated&&G.ent.mode==='off'},
+    roof(x,z){
+      let y=null;for(const c of G.level.b.ceils||[])if(x>c.x0+.35&&x<c.x1-.35&&z>c.z0+.35&&z<c.z1-.35&&c.y>G.pos.y+2.6&&c.y<G.pos.y+3.4)y=c.y;
+      return y;
+    },
+    // Oyuncunun baktığı yönde, tavanı ve altı boş bir nokta.
+    above(){
+      for(const d of [1.9,2.3,1.6])for(const a of [0,.25,-.25,.45,-.45]){
+        const x=G.pos.x-Math.sin(G.yaw+a)*d,z=G.pos.z-Math.cos(G.yaw+a)*d,y=this.roof(x,z);if(y===null)continue;
+        const p=V3(x,G.pos.y,z);collide(p,.36);if(Math.hypot(p.x-x,p.z-z)>.03)continue;
+        if(G.level.b.lamps.some(l=>Math.hypot(l.pos.x-x,l.pos.z-z)<.5)||!G.sees(V3(x,G.pos.y+1.5,z)))continue;
+        return {x,y,z};
+      }
+    },
+    tavan(){
+      const s=this.above();if(!s)return false;
+      const me={t:0,i:0},tell=calm?.9:1.35;
+      me.tick=dt=>{
+        me.t+=dt;
+        // Önce tavanda sürünen bir şey: çıtırtı arkadan öne geçer, toz dökülür.
+        while(me.i<5&&me.t>me.i*tell*.19){const b=(4-me.i)*.55,x=s.x+Math.sin(G.yaw)*b,z=s.z+Math.cos(G.yaw)*b;SND.crack(.16+.07*me.i,side(V3(x,0,z)));if(me.i%2)SND.slam(.10,side(V3(x,0,z)));if(this.roof(x,z)!==null)this.fall(V3(x,s.y,z),G.pos.y,0);me.i++}
+        if(me.t>tell*.72&&!me.h){me.h=1;SND.hush(.4);SND.flick();G.black=Math.max(G.black||0,.2)}
+        if(me.t<tell)return;
+        const p=this.above();if(!p){SND.slam(.5,side(s));this.fall(V3(s.x,s.y,s.z),G.pos.y,0);return this.done(20)}
+        this.drop(p);
+      };
+      this.now=me;return true;
+    },
+    drop(p){
+      const S=THREE.MathUtils.smootherstep,e=E3.ent,hang=calm?.45:.62,end=hang+(calm?.2:.3),ox=p.x,oz=p.z;let hit=0,dx=0,dz=0;
+      const f=this.parts();f.hole.position.set(p.x,p.y-.012,p.z);f.hole.rotation.z=Math.random()*6;f.hole.visible=true;this.fall(V3(p.x,p.y,p.z),G.pos.y,1);
+      SND.slam(.7,side(p));SND.hit(calm?.45:.95,side(p),'shriek');if(G.touch)navigator.vibrate?.([70,30,240]);if(!calm){G.shake=.6;G.punch=1;G.glitch(.16,.15)}G.fear=1;
+      G.scare(p.x,p.z,p.y+1.7,t=>{
+        const q=e.position,d=Math.hypot(ox-G.pos.x,oz-G.pos.z);
+        if(t>=hang&&!hit){hit=1;const k=Math.max(0,d-(calm?1.15:.82))/Math.max(d,.001);dx=(G.pos.x-ox)*k;dz=(G.pos.z-oz)*k;SND.scream(calm?.3:.6,0,'rage');if(!calm){G.shake=.8;G.punch=.8}}
+        const j=S(t,hang,end),fall=Math.min(1,t/.15);
+        q.set(ox+dx*j,p.y+1.7*(1-fall*fall)+.04,oz+dz*j);
+        // Baş aşağı, ayakları tavanda: sarkaç gibi salınır, sonra üstüne savrulur.
+        e.rotation.z=Math.PI;G.ent.face();e.rotation.y+=.10*Math.sin(t*9)*(1-j);
+        e.rotation.x=.24*Math.exp(-t*3.4)*Math.cos(t*13)*fall-.20*j;
+        if(t>=end||Math.hypot(q.x-G.pos.x,q.z-G.pos.z)<.55){this.leave();return 0}
+        return .30+.70*j;
+      });
+      e.rotation.z=Math.PI;e.position.y=p.y+1.7;
+      this.now={tick:()=>{if(G.ent.mode!=='scene')this.done(50)},end:()=>{if(G.ent.mode==='scene')G.ent.hide()}};
+    },
+    leave(){G.ent.vanish(true);G.black=calm?.12:.34;G.fear=1;G.stut=calm?.4:1.6;SND.slam(.6,0);SND.crack(.4);SND.breath(Math.random()<.5?-.7:.7)},
+    // Oyuncunun önündeki kapalı ve boş bir kapı: ardındaki yerin dolu olmaması gerekir.
+    near(far=2.3){
+      let best=null,bs=9;
+      for(const d of G.level.b.doors){
+        if(d.want!==0||d.t!==0||d.lock||d.jam||d.dead||d.onLocked||Math.abs(d.pos.y-1.1-G.pos.y)>.4)continue;
+        const k=d.ax==='x',n=k?G.pos.z-d.pos.z:G.pos.x-d.pos.x,l=k?G.pos.x-d.pos.x:G.pos.z-d.pos.z;
+        if(Math.abs(n)<.75||Math.abs(n)>far||Math.abs(l)>1.1)continue;
+        const h=d.pos.clone();h.y+=.4;const a=G.ang(h);if(a>.75||!G.sees(h))continue;
+        const s=-Math.sign(n),x=d.pos.x+(k?0:s*.75),z=d.pos.z+(k?s*.75:0),p=V3(x,G.pos.y,z);collide(p,.3);if(Math.hypot(p.x-x,p.z-z)>.1)continue;
+        if(a<bs){bs=a;best={d,k,s,x,z}}
+      }
+      return best;
+    },
+    kapi(){
+      const o=this.near();if(!o)return false;
+      const {d,k,s}=o,sp=d.speed,jam=d.jam,pan=()=>side(d.pos),me={t:0},S=THREE.MathUtils.smoothstep,out=calm?.55:.95,e=E3.ent;
+      // Menteşe eksi uçta. Kapı kapalıyken yön değiştirir: kanat hep onun tarafına savrulur, aralık oyuncuya bakar.
+      const dir=d.dir,back=.74;d.dir=k?-s:s;
+      d.jam=1;SND.sample('handle',.7,pan(),.85,.5)||SND.creak(.3,pan());
+      me.end=()=>{d.want=0;d.speed=9;d.jam=jam;const fix=()=>{if(d.t>0)return G.after(.05,fix);d.speed=sp;d.dir=dir;d.solid.on=true};fix();if(G.ent.mode==='scene'&&me.on)G.ent.hide()};
+      me.tick=dt=>{
+        me.t+=dt;const t=me.t;d.solid.on=true;
+        if(!me.a&&t>.35){me.a=1;d.speed=.3;d.want=.09;SND.creak(.3,pan());SND.breath(pan())}
+        if(!me.on){
+          if(t<(calm?.9:1.1))return;
+          if(!G.sees(V3(d.pos.x,d.pos.y+.4,d.pos.z))||Math.hypot(d.pos.x-G.pos.x,d.pos.z-G.pos.z)>3.1||G.ang(d.pos)>1.05){me.end();SND.slam(.7,pan());return this.done(25,true)}
+          me.on=1;me.t0=t;d.speed=7;d.want=.5;SND.slam(.8,pan());SND.hit(calm?.45:.95,pan(),'rage');if(G.touch)navigator.vibrate?.([70,30,240]);if(!calm){G.shake=.6;G.punch=1;G.glitch(.14,.12)}G.fear=1;
+          const lx=d.pos.x+(k?.02:s*back),lz=d.pos.z+(k?s*back:.02);
+          G.scare(lx,lz,G.pos.y,u=>{
+            const r=S(u,.03,.16)*(1-S(u,out-.16,out)),q=e.position;G.ent.face();
+            // Uzanan kol, aralığın açık olduğu taraftaki koldur.
+            const ry=e.rotation.y,right=k?Math.cos(ry):-Math.sin(ry),arm=right>0?1:-1;
+            e.userData.reach=arm*r;e.rotation.z=-arm*.10*r;e.rotation.x=.10*r;
+            const push=.16*r+.03*Math.sin(u*27)*r;q.x=lx-(k?0:s*push);q.z=lz-(k?s*push:0);
+            return .12+.33*r;
+          });
+          if(!calm)G.after(.42,()=>{if(this.now===me){G.shake=Math.max(G.shake,.35);SND.scream(.4,pan(),'rage')}});
+          return;
+        }
+        const u=t-me.t0;
+        if(u>out-.14&&!me.shut){me.shut=1;d.speed=8;d.want=0;SND.slam(1,pan());G.stut=calm?.3:1.3;if(!calm)G.shake=.4}
+        if(u>out&&d.t<.02){if(G.ent.mode==='scene')G.ent.vanish(true);me.end();SND.crack(.25,pan());SND.breath(pan());this.done(55,true)}
+        else if(G.ent.mode!=='scene'){me.end();this.done(30,true)}
+      };
+      this.now=me;return true;
+    },
+    done(cool){this.now=null;this.cool=cool+Math.random()*25;ambushT=Math.max(ambushT,30)},
+    tick(dt,talking){
+      this.dust(dt);
+      if(this.now){if(G.chasing||G.dying||G.freeze||G.phase==='final'){this.now.end&&this.now.end(true);this.now=null;this.cool=40;return}this.now.tick(dt);return}
+      if(!this.free()||talking||G.unarmed||(G.phase&&G.phase!=='foto'))return;
+      if((this.cool-=dt)>0)return;
+      // Kapıya yaklaşan oyuncu her zaman saldırıya uğramaz; aynı kapı iki kez denenmez.
+      const o=this.near(1.9);
+      if(o&&!o.d.tried){o.d.tried=1;if((!this.seen.kapi||Math.random()<.4)&&this.kapi()){this.seen.kapi=1;return}}
+      if(!this.seen.tavan&&Math.hypot(G.vel.x,G.vel.z)>.6&&this.cool<-9){if(this.tavan())this.seen.tavan=1;else this.cool=-6}
+    },
+  };
   G.ambush=(lunge=Math.random()<.4)=>{
+    if(attack.seen.tavan&&Math.random()<.3&&attack.tavan())return true;
     const a=G.perch(lunge?1.7:3.4,lunge?5:13);if(!a)return false;
     const pan=side(a);
     if(a.door){SND.sample('handle',.5,pan,.8,.4)||SND.creak(.2,pan)}else SND.pursuer(7,pan,false,G.level.step);

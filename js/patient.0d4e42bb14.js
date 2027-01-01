@@ -191,7 +191,7 @@ const Patient=(()=>{
     const ease=(x,a,b)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k,chance=n=>{const x=sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
     root.userData.tick=(t,speed=0,attack=0,stun=0)=>{
       const dt=Math.min(.065,Math.max(0,t-(lastTime??t)));lastTime=t;
-      const soft=1-Math.exp(-dt*9),grab=root.userData.grab||0;
+      const soft=1-Math.exp(-dt*9),grab=root.userData.grab||0,reach=root.userData.reach||0;
       run+=(ease(speed,2.4,3.6)-run)*soft;walk+=(Math.min(1,speed/1.1)*(1-run)-walk)*soft;leap+=(ease(speed,4.9,6.2)-leap)*soft;
       hit+=(attack-hit)*(1-Math.exp(-dt*(attack>hit?34:7)));if(!dt)hit=attack;
       phase+=dt*Math.min(speed,8)*PI/(speed>3?1.35:.96);
@@ -216,10 +216,17 @@ const Patient=(()=>{
         let x=-.10-limp*(.34*far+.20*sin(g))-run*(1.28+.62*sin(g)+.25*leap)+.05*breath,z=k*(.07+.05*limp+.10*run*(1+cos(g))+.035*sin(t*1.9+k)),y=k*-.10*run;
         x=mix(x,-2.35-.12*k,wind);z=mix(z,k*.72,wind);x=mix(x,-1.52,strike);z=mix(z,k*(.20-.34*grab),strike);y=mix(y,-k*(.30+.28*grab),strike);
         arm.rotation.set(x+tic*.2*k,y,z);
+        // Kapı aralığından uzanan kol: uzar, boşluğu tırmalar. Öteki el pervaza tutunur.
+        const far2=abs(reach)*(Math.sign(reach)===k?1:0),hold=abs(reach)*(Math.sign(reach)===-k?1:0),claw=.5+.5*sin(t*15);
+        if(reach){
+          arm.rotation.set(mix(mix(x,-1.50+.10*sin(t*11),far2),-2.0,hold),mix(mix(y,.10*sin(t*8.3),far2),0,hold),mix(mix(z,-k*.30+.07*sin(t*6.1),far2),k*.42,hold));
+        }
+        arm.scale.set(1,1+.42*far2,1);
         for(const [j,f,n] of arm.userData.fingers){
           const twitch=.11*pow(Math.max(0,sin(t*(2.1+j*.37)+j*2+k)),6),s=(j-1.5)*.13;
           f.rotation.set(-.10*wind+.12*limp+twitch+run*(.10+.28*Math.max(0,sin(g)))+strike*(.18+.34*grab),0,k*s*(.5+1.9*wind+.7*strike+.5*run));
           n.rotation.x=.10+twitch*2-.30*wind+run*(.35+.35*Math.max(0,sin(g)))+strike*(.45+.55*grab);
+          if(far2){f.rotation.x=mix(f.rotation.x,-.25+.7*claw,far2);f.rotation.z=mix(f.rotation.z,k*(j-1.5)*.24*(1.3-claw),far2);n.rotation.x=mix(n.rotation.x,.15+.9*claw,far2)}
         }
       }
       for(const [k,leg] of legs){
