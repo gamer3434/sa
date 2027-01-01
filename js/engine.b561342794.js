@@ -233,8 +233,10 @@ G.ent = {
       const diff=aim-G.yaw;
       G.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*23));
       G.pitch+=(.05-.16*pull-G.pitch)*(1-Math.exp(-dt*18));
-      const gap=(1.30-.42*snap-.40*pull)/d;
-      p.set(G.pos.x+(p.x-G.pos.x)*gap,G.pos.y+.02+.06*snap+.13*pull,G.pos.z+(p.z-G.pos.z)*gap);
+      const gap=Math.min(this.room||9,1.30-.42*snap-.40*pull)/d;
+      // Tavandan kaptıysa baş aşağı kalır ve yukarı çeker.
+      const up=e.rotation.z>2;
+      p.set(G.pos.x+(p.x-G.pos.x)*gap,G.pos.y+(up?3.0+.10*pull:.02+.06*snap+.13*pull),G.pos.z+(p.z-G.pos.z)*gap);if(!up)e.rotation.z=0;e.rotation.x=0;e.userData.reach=0;
       this.face();attack=.20+.10*S(this.t,0,.09)+.70*snap;e.userData.grab=pull;
     } else if(this.script){
       attack=this.script(this.t,dt)||0;

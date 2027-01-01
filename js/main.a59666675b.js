@@ -16,7 +16,7 @@
   let pick = null; G.choice = (q, o) => new Promise(r => { const k = tok; enter('choice'); $('cq').textContent = q; const b = $('copts'); b.textContent = ''; pick = i => { if (i >= o.length || !pick) return; pick = null; SND.click(); show('choice', false); resume(); k === tok && r(i); }; o.forEach((t, i) => { const e = document.createElement('button'); e.textContent = (G.touch ? '' : i + 1 + '. ') + t; e.onclick = () => pick && pick(i); b.append(e); }); show('choice'); });
   let dial = [0, 0, 0], lockR = null; const drawDial = () => { $('dials').innerHTML = dial.map((v, i) => `<div><button data-i="${i}" data-d="1" aria-label="Artır">▲</button><output>${v}</output><button data-i="${i}" data-d="9" aria-label="Azalt">▼</button></div>`).join(''); }; $('dials').onclick = e => { const b = e.target.closest('button'); if (!b) return; dial[b.dataset.i] = (dial[b.dataset.i] + +b.dataset.d) % 10; SND.dial(); b.parentNode.querySelector('output').textContent = dial[b.dataset.i]; }; G.combo = (code, title = '048 numaralı dolap') => new Promise(r => { $('lockT').textContent = title; dial = [0, 0, 0]; SND.dial(); drawDial(); enter('lock'); show('lock'); lockR = v => { if (v) SND.unlock(); lockR = null; show('lock', false); resume(); r(v); }; $('lockGo').onclick = () => lockR && lockR(dial.join('') === code); $('lockX').onclick = () => { if (lockR) { SND.click(); lockR(null); } }; });
   // ---- Bölüm yükleme ----
-  const tips = ['Işık Karalama\'yı uzaklaştırır. Fenerini üstünde tut.', 'Bazı yazılar yalnızca kameranın ekranında görünür.', 'Üç anıyı da bulan biri, finalde fazladan bir seçenek görür.', 'Pil azaldığında fener titrer. Yedek pili takmayı unutma.', 'Kamera açıkken koşamazsın.'];
+  const tips = ['Işık Karalama\'yı uzaklaştırır. Fenerini üstünde tut.', 'Bazı yazılar yalnızca kameranın ekranında görünür.', 'Üç anıyı da bulan biri, finalde fazladan bir seçenek görür.', 'Pil azaldığında fener titrer. Yedek pili takmayı unutma.', 'Kamera açıkken koşamazsın.', 'Tavandan toz dökülüyorsa orada durma.', 'Kapı kolu kendiliğinden oynarsa geri çekil.'];
   const tick = () => new Promise(r => setTimeout(r, 20)), prog = (t, p) => { $('ltxt').textContent = t; $('lbar').firstElementChild.style.width = p * 100 + '%'; };
   const saveState = ch => store.set('save', { ch, docs: G.docs, ev: G.ev, flags: G.flags, spare: G.spare, bat: G.bat, time: G.playTime });
   function tvScene() { if (E3.tvs) return; const s = new THREE.Scene(); s.background = new THREE.Color(0); s.fog = new THREE.FogExp2(0x050a09, .07); const b = new Builder(); b.wall('z', 1.95, -18, 3, [{ c: -4, w: 1.1, type: 'door', dead: 1, transom: 1 }, { c: -10, w: 1.1, type: 'door', dead: 1, transom: 1 }]); b.wall('z', -1.95, -18, 3, [{ c: -7, w: 1.1, type: 'door', dead: 1, transom: 1 }]); b.wall('x', -18, -1.95, 1.95, [{ c: 0, w: 2.4, h: 2.5, sill: .1, type: 'window', glow: 'moonhi', bars: 5 }]); b.floor(-1.95, -18, 1.95, 3, 'floor'); b.ceil(-1.95, -18, 1.95, 3, 'plaster'); P.pipes(b, -1.15, 3, -18); b.lamp(0, 3, -6); b.lamp(0, 3, -13); b.flush(); s.add(b.root); s.add(new THREE.HemisphereLight(0x9fc0bb, 0x3a3226, .25)); for (const z of [-2, -6, -13]) { const l = new THREE.PointLight(0xfff0cc, z === -2 ? 3 : 7, 9, 1.6); l.position.set(0, 2.6, z); s.add(l); } const a = MODELS.arda(); s.add(a); const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: E3.hand.userData.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true })); gl.scale.setScalar(.7); gl.position.set(-.12, 1.15, .42); a.add(gl); const e = MODELS.shadow(); s.add(e); const cam = new THREE.PerspectiveCamera(50, 4 / 3, .1, 40); let t = 0; E3.tvs = { scene: s, cam, tick(dt) { t += dt; const q = (t % 14) / 14, z = -8.5 + q * 6; a.position.set(.2 + Math.sin(t * 5) * .02, Math.abs(Math.sin(t * 5)) * .03, z); e.position.set(-.35, 0, z - 2.9 + q * 1.5); e.userData.tick(G.t,.53); e.visible = t > 3.2; cam.position.set(.1, 1.75, z + 3.6); cam.rotation.set(-.08, 0, Math.sin(t * .7) * .01); } }; E3.tvs.tick(0); }
@@ -35,7 +35,7 @@
     if(G.dying)return;
     DIALOGUE.stop();G.subs.length=0;cur=null;el.sub.textContent='';
     G.tries=(G.tries||0)+1;G.dying=1;G.freeze=true;G.cam=false;G.selfie=0;G.vel.set(0,0,0);
-    G.ent.mode='hold';G.ent.t=0;G.ent.lit=0;G.ent.script=null;
+    if(!attack.now)G.ent.room=0;G.ent.mode='hold';G.ent.t=0;G.ent.lit=0;G.ent.script=null;
     // Cut directly to the attacker, even if the player was running away.
     const p=E3.ent.position;
     G.yaw=Math.atan2(G.pos.x-p.x,G.pos.z-p.z);G.pitch=0;G.lag=null;G.camT=0;
@@ -50,7 +50,7 @@
       if (my !== tok) return;
       G.ent.hide();
       $('fade').style.transition='none'; $('fade').style.opacity=1; SND.blackout();
-      G.after(.82,() => { if (my !== tok) return; SND.recover(); G.dying = 0; $('fade').style.transition=''; G.fear = 0; G.vel.set(0, 0, 0); if (G.check) G.check(); else { G.pos.set(G.level.spawn[0], 0, G.level.spawn[1]); G.yaw = 0; G.stalkT = 60; G.bat = Math.max(.3, G.bat - .15); } G.freeze = false; $('fade').style.opacity = 0; G.say('Arda', 'Kayıt koptu... Hâlâ buradayım.', 2.4); }); }); };
+      G.after(.82,() => { if (my !== tok) return; SND.recover(); G.dying = 0; $('fade').style.transition=''; G.fear = 0; G.vel.set(0, 0, 0); const soft = attack.soft; attack.soft = null; if (soft) { G.pos.copy(soft.p); G.yaw = soft.yaw; G.pitch = 0; G.lag = null; G.stalkT = 60; G.bat = Math.max(.3, G.bat - .15); } else if (G.check) G.check(); else { G.pos.set(G.level.spawn[0], 0, G.level.spawn[1]); G.yaw = 0; G.stalkT = 60; G.bat = Math.max(.3, G.bat - .15); } G.freeze = false; $('fade').style.opacity = 0; G.say('Arda', 'Kayıt koptu... Hâlâ buradayım.', 2.4); }); }); };
   const docTotal = () => Object.values(DOCS).filter(d => (d.two || 0) === ({ bolum2: 1, bolum3: 2 }[G.chapter] || 0)).length;
   G.finish = id => { $('fade').style.opacity = 1; SND.ambient(0); SND.tension(0); setTimeout(() => { tok++; G.ent.hide(); enter('end'); const f = store.get('ends', []); if (!f.includes(id)) f.push(id); store.set('ends', f); store.set('save', null); $('mCont').disabled = true; $('eName').textContent = ENDS[id][0]; $('eText').textContent = ENDS[id][1]; const two = G.chapter === 'bolum2', three = G.chapter === 'bolum3'; if (two) store.set('son2', id); $('eQ').textContent = three ? CH3.son_sozu : two ? '“BU KEZ KİMSE SAYMIYOR.”' : '“ARDA\'NIN HİKÂYESİ DAHA YENİ BAŞLIYOR...”'; $('eCh2').hidden = three; $('eCh2').textContent = two ? 'Bölüm 3' : 'Bölüm 2'; $('eStat').textContent = `Kaydedilen olay ${G.ev.length}/${three ? CH3.events : two ? CH2.events : 12}. Belgeler ${G.docs.length}/${docTotal()}. Anılar ${MEM()}/3. Bulunan sonlar ${f.length}/${Object.keys(ENDS).length}. Süre ${Math.max(1, Math.round(G.playTime / 60))} dk.`; show('end'); G.end = id; }, 1200); }; 
   // ---- Döngü ----
@@ -191,7 +191,7 @@ G.haunt();
   };
   let ambushT=70;
   // ---- Pusu saldırıları: tavandan inme ve kapı aralığından uzanma ----
-  // Öldürmezler: feneri sarsar, korkuyu yükseltirler. Kovalama ya da yakalanma başlarsa hemen geri çekilirler.
+  // Önce haber verirler. Zamanında uzaklaşmayanı yakalarlar; kaçanın feneri sarsılır. Kovalama başlarsa hemen geri çekilirler.
   const attack=G.attack={
     now:null,cool:38,seen:{},
     parts(){
@@ -210,6 +210,7 @@ G.haunt();
     },
     warm(p){const f=this.parts();f.g.visible=f.hole.visible=f.chunks.visible=f.dust.visible=true;f.hole.position.copy(p);this.fall(p,0,1)},
     reset(all){
+      this.soft=null;
       if(this.now&&this.now.end)this.now.end(true);this.now=null;
       if(this.fx){this.fx.life=0;this.fx.chunks.visible=this.fx.dust.visible=this.fx.hole.visible=false}
       if(all){this.cool=38;this.seen={};this.turn=0}
@@ -244,6 +245,8 @@ G.haunt();
       }
     },
     tavan(){
+      // Kaçacak nefesi olmayana saldırmaz.
+      if(G.tired||G.stam<.4)return false;
       const s=this.above();if(!s)return false;
       const me={t:0,i:0},tell=calm?.9:1.35;
       me.tick=dt=>{
@@ -258,22 +261,29 @@ G.haunt();
       this.now=me;return true;
     },
     drop(p){
-      const S=THREE.MathUtils.smootherstep,e=E3.ent,hang=calm?.45:.62,end=hang+(calm?.2:.3),ox=p.x,oz=p.z;let hit=0,dx=0,dz=0;
+      const S=THREE.MathUtils.smootherstep,e=E3.ent,hang=.85,end=hang+.3,ox=p.x,oz=p.z;let hit=0,dx=0,dz=0;
       const f=this.parts();f.hole.position.set(p.x,p.y-.012,p.z);f.hole.rotation.z=Math.random()*6;f.hole.visible=true;this.fall(V3(p.x,p.y,p.z),G.pos.y,1);
       SND.slam(.7,side(p));SND.hit(calm?.45:.95,side(p),'shriek');if(G.touch)navigator.vibrate?.([70,30,240]);if(!calm){G.shake=.6;G.punch=1;G.glitch(.16,.15)}G.fear=1;
       G.scare(p.x,p.z,p.y+1.7,t=>{
         const q=e.position,d=Math.hypot(ox-G.pos.x,oz-G.pos.z);
-        if(t>=hang&&!hit){hit=1;const k=Math.max(0,d-(calm?1.15:.82))/Math.max(d,.001);dx=(G.pos.x-ox)*k;dz=(G.pos.z-oz)*k;SND.scream(calm?.3:.6,0,'rage');if(!calm){G.shake=.8;G.punch=.8}}
+        if(t>=hang&&!hit){hit=1;const k=Math.min(2,Math.max(0,d-(calm?1.15:.82)))/Math.max(d,.001);dx=(G.pos.x-ox)*k;dz=(G.pos.z-oz)*k;SND.scream(calm?.3:.6,0,'rage');if(!calm){G.shake=.8;G.punch=.8}}
         const j=S(t,hang,end),fall=Math.min(1,t/.15);
         q.set(ox+dx*j,p.y+1.7*(1-fall*fall)+.04,oz+dz*j);
         // Baş aşağı, ayakları tavanda: sarkaç gibi salınır, sonra üstüne savrulur.
         e.rotation.z=Math.PI;G.ent.face();e.rotation.y+=.10*Math.sin(t*9)*(1-j);
         e.rotation.x=.24*Math.exp(-t*3.4)*Math.cos(t*13)*fall-.20*j;
-        if(t>=end||Math.hypot(q.x-G.pos.x,q.z-G.pos.z)<.55){this.leave();return 0}
+        const near=Math.hypot(q.x-G.pos.x,q.z-G.pos.z);
+        if(t>.3&&near<.75||t>=end&&near<1.35&&G.sees(G.ent.head())){this.grab();return 1}
+        if(t>=end){this.leave();return 0}
         return .30+.70*j;
       });
-      e.rotation.z=Math.PI;e.position.y=p.y+1.7;
+      e.rotation.z=Math.PI;e.position.y=p.y+1.7;if(!this.told1){this.told1=1;G.note('Uzaklaş! Koş!',1.6)}
       this.now={tick:()=>{if(G.ent.mode!=='scene')this.done(50)},end:()=>{if(G.ent.mode==='scene')G.ent.hide()}};
+    },
+    // Takipçinin gezdiği yerlerde bölüm başına, gezmediği yerlerde (geri dönüş kapalı olabilir) olduğu yere döner.
+    grab(room){
+      this.soft=G.stalk?null:{p:G.pos.clone(),yaw:G.yaw};const n=G.tries||0;
+      G.ent.room=room;G.caught();G.tries=n;
     },
     leave(){G.ent.vanish(true);G.black=calm?.12:.34;G.fear=1;G.stut=calm?.4:1.6;SND.slam(.6,0);SND.crack(.4);SND.breath(Math.random()<.5?-.7:.7)},
     // Oyuncunun önündeki kapalı ve boş bir kapı: ardındaki yerin dolu olmaması gerekir.
@@ -291,16 +301,17 @@ G.haunt();
     },
     kapi(){
       const o=this.near();if(!o)return false;
-      const {d,k,s}=o,sp=d.speed,jam=d.jam,pan=()=>side(d.pos),me={t:0},S=THREE.MathUtils.smoothstep,out=calm?.55:.95,e=E3.ent;
+      const {d,k,s}=o,sp=d.speed,jam=d.jam,pan=()=>side(d.pos),me={t:0},S=THREE.MathUtils.smoothstep,out=.95,e=E3.ent;
       // Menteşe eksi uçta. Kapı kapalıyken yön değiştirir: kanat hep onun tarafına savrulur, aralık oyuncuya bakar.
       const dir=d.dir,back=.74;d.dir=k?-s:s;
+      if(!this.told2){this.told2=1;G.note('Kapıdan uzaklaş!',1.8)}
       d.jam=1;SND.sample('handle',.7,pan(),.85,.5)||SND.creak(.3,pan());
       me.end=()=>{d.want=0;d.speed=9;d.jam=jam;const fix=()=>{if(d.t>0)return G.after(.05,fix);d.speed=sp;d.dir=dir;d.solid.on=true};fix();if(G.ent.mode==='scene'&&me.on)G.ent.hide()};
       me.tick=dt=>{
         me.t+=dt;const t=me.t;d.solid.on=true;
         if(!me.a&&t>.35){me.a=1;d.speed=.3;d.want=.09;SND.creak(.3,pan());SND.breath(pan())}
         if(!me.on){
-          if(t<(calm?.9:1.1))return;
+          if(t<1.1)return;
           if(!G.sees(V3(d.pos.x,d.pos.y+.4,d.pos.z))||Math.hypot(d.pos.x-G.pos.x,d.pos.z-G.pos.z)>3.1||G.ang(d.pos)>1.05){me.end();SND.slam(.7,pan());return this.done(25,true)}
           me.on=1;me.t0=t;d.speed=7;d.want=.5;SND.slam(.8,pan());SND.hit(calm?.45:.95,pan(),'rage');if(G.touch)navigator.vibrate?.([70,30,240]);if(!calm){G.shake=.6;G.punch=1;G.glitch(.14,.12)}G.fear=1;
           const lx=d.pos.x+(k?.02:s*back),lz=d.pos.z+(k?s*back:.02);
@@ -309,6 +320,8 @@ G.haunt();
             // Uzanan kol, aralığın açık olduğu taraftaki koldur.
             const ry=e.rotation.y,right=k?Math.cos(ry):-Math.sin(ry),arm=right>0?1:-1;
             e.userData.reach=arm*r;e.rotation.z=-arm*.10*r;e.rotation.x=.10*r;
+            const n=Math.abs(k?G.pos.z-d.pos.z:G.pos.x-d.pos.x),l=Math.abs(k?G.pos.x-d.pos.x:G.pos.z-d.pos.z);
+            if(u>.32&&u<out-.14&&n<1.7&&l<.85){this.grab(Math.max(.62,n-.42));return 1}
             const push=.16*r+.03*Math.sin(u*27)*r;q.x=lx-(k?0:s*push);q.z=lz-(k?s*push:0);
             return .12+.33*r;
           });
@@ -325,7 +338,7 @@ G.haunt();
     done(cool){this.now=null;this.cool=cool+Math.random()*25;ambushT=Math.max(ambushT,30)},
     tick(dt,talking){
       this.dust(dt);
-      if(this.now){if(G.chasing||G.dying||G.freeze||G.phase==='final'){this.now.end&&this.now.end(true);this.now=null;this.cool=40;return}this.now.tick(dt);return}
+      if(this.now){if(G.chasing||G.dying||G.freeze||G.phase==='final'){this.now.end&&this.now.end(true);this.now=null;this.cool=G.dying?75:40;ambushT=Math.max(ambushT,45);return}this.now.tick(dt);return}
       if(!this.free()||talking||G.unarmed||(G.phase&&G.phase!=='foto'))return;
       if((this.cool-=dt)>0)return;
       // Kapıya yaklaşan oyuncu her zaman saldırıya uğramaz; aynı kapı iki kez denenmez.
