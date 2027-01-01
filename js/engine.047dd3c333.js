@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('sketcher.' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('sketcher.' + k, JSON.stringify(v)); } catch (e) { } } };
 const G = {
   state: 'menu', t: 0, touch: matchMedia('(pointer:coarse) and (hover:none)').matches && !matchMedia('(any-pointer:fine)').matches, keys: {}, mv: { x: 0, y: 0 }, pos: V3(0, 0, 0), vel: V3(), yaw: 0, pitch: 0, eye: 1.62, bob: 0, bat: 1, spare: 1, light: true, cam: false, camT: 0, fear: 0, glitchA: 0, glitchT: 0, stam: 1, freeze: false,
-  acts: [], anoms: [], zones: [], timers: [], subs: [], docs: [], ev: [], items: {}, flags: {}, opt: Object.assign({ sens: 1, vol: .8, speech: .94, fxLevel:.87, chaseLevel:.80, bri: 1, gfx: 'auto' }, store.get('opt', {})), recT: 0, scale: 1, selfie: 0, playTime: 0,
+  acts: [], anoms: [], zones: [], timers: [], subs: [], docs: [], ev: [], items: {}, flags: {}, opt: Object.assign({ sens: 1, vol: .8, speech: .94, fxLevel:.87, chaseLevel:.80, bri: 1, gfx: 'auto', zor: 'normal' }, store.get('opt', {})), recT: 0, scale: 1, selfie: 0, playTime: 0,
 };
 const VTX = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const E3 = {
@@ -94,6 +94,14 @@ gl_FragColor=vec4(vec3(clamp(1.-o/14.*2.3,0.,1.)),1.);}`, { d: { value: null }, 
   }
 };
 
+// ---- Zorluk ---- sik: pusu ve takip sıklığı, sure: kaçış payı, hiz: kovalama farkı (m/sn), sayma: Bölüm 3 yürüyüşü, pil: tüketim
+const ZOR = {
+  kolay: { ad: 'Kolay', sik: .5, sure: 1.3, hiz: -.3, sayma: .85, pil: .7, kapi: .25, not: 'Yaratık seyrek saldırır, kaçmak için daha çok vaktin olur.' },
+  normal: { ad: 'Normal', sik: 1, sure: 1, hiz: 0, sayma: 1, pil: 1, kapi: .4, not: 'Oyunun asıl dengesi.' },
+  kabus: { ad: 'Kabus', sik: 2.2, sure: .8, hiz: .1, sayma: 1.1, pil: 1.4, kapi: 1, not: 'Yaratık iki kat sık saldırır, daha hızlıdır. Pilin çabuk biter.' },
+};
+Object.defineProperty(G, 'Z', { get: () => ZOR[G.opt.zor] || ZOR.normal });
+
 // ---- Işın / çarpışma (yalnızca duvar katıları) ----
 G.ray = (o, d, max = 30, wallsOnly = true) => {
   let best = max; for (const s of G.level.b.solids) { if (!s.on || (wallsOnly && !s.wall)) continue; const y0 = s.y, y1 = s.y + s.h; let a = 0, b = best; for (const [p, v, lo, hi] of [[o.x, d.x, s.x0, s.x1], [o.y, d.y, y0, y1], [o.z, d.z, s.z0, s.z1]]) { if (Math.abs(v) < 1e-6) { if (p < lo || p > hi) { a = 1; b = 0; break; } } else { let m = (lo - p) / v, n = (hi - p) / v; if (m > n) [m, n] = [n, m]; a = Math.max(a, m); b = Math.min(b, n); } } if (a <= b && a > 0 && a < best) best = a; }
@@ -113,7 +121,7 @@ G.player = dt => {
   const ob = G.bob; G.bob += v * dt * (run ? 2.22 : 3.46); G.sprinting=!!run && v>2.2; if (Math.floor(ob / Math.PI) !== Math.floor(G.bob / Math.PI) && v > .2 && mov > .05) SND.step(G.level.step, run, G.duck > .5); G.amp = TEX.lerp(G.amp || 0, Math.min(1, v / 2.2) * (run ? 1.5 : 1), 1 - Math.exp(-dt * 6));
   const C = E3.cam, tr = G.fear * .0035 + .0012; C.position.set(G.pos.x + Math.cos(G.bob) * .014 * G.amp * c, G.pos.y + G.eye - .70 * G.duck + Math.abs(Math.sin(G.bob)) * .035 * G.amp - .02 + Math.sin(G.t * 1.3) * .006, G.pos.z - Math.cos(G.bob) * .014 * G.amp * s); C.rotation.set(G.pitch + Math.sin(G.t * 1.7) * tr + Math.sin(G.t * 2.9) * tr, G.yaw + Math.sin(G.t * 1.1) * tr * 1.3, Math.cos(G.bob) * .0045 * G.amp + Math.sin(G.t * .8) * .002); G.level.camera && G.level.camera(C, dt); C.fov = TEX.lerp(C.fov, (run ? 76 : 70) - G.camT * 8, 1 - Math.exp(-dt * 6)); if (C.aspect > 2) C.fov = Math.min(C.fov, 64); C.updateProjectionMatrix(); C.updateMatrixWorld();
   // fener ve pil
-  if (G.light && !G.unarmed && G.bat > 0) { G.bat = Math.max(0, G.bat - dt / 260); if (!G.bat) { SND.click(); G.say('Arda', G.spare ? 'Pil bitti. Yenisini takmalıyım.' : 'Pil bitti... Kameranın gece görüşü hâlâ çalışıyor.', 3); } } const on = G.light && !G.unarmed && G.bat > 0 ? 1 : 0; let fl = on; if (on && G.bat < .16) fl *= Math.sin(G.t * 23) * Math.sin(G.t * 7.7) > .35 ? .25 : .8; if (on && G.disturb > 0) fl *= Math.random() > G.disturb ? 1 : .15; if (G.dread > 0) fl *= 1 - .84 * Math.sin(Math.PI * G.dread);
+  if (G.light && !G.unarmed && G.bat > 0) { G.bat = Math.max(0, G.bat - dt / 260 * G.Z.pil); if (!G.bat) { SND.click(); G.say('Arda', G.spare ? 'Pil bitti. Yenisini takmalıyım.' : 'Pil bitti... Kameranın gece görüşü hâlâ çalışıyor.', 3); } } const on = G.light && !G.unarmed && G.bat > 0 ? 1 : 0; let fl = on; if (on && G.bat < .16) fl *= Math.sin(G.t * 23) * Math.sin(G.t * 7.7) > .35 ? .25 : .8; if (on && G.disturb > 0) fl *= Math.random() > G.disturb ? 1 : .15; if (G.dread > 0) fl *= 1 - .84 * Math.sin(Math.PI * G.dread);
   if (G.black > 0) fl = 0;
   if (G.stut > 0) { G.stut -= dt; fl *= Math.sin(G.t * 47) * Math.sin(G.t * 19.3) > -.15 ? 1 : .05; }
   G.fl = TEX.lerp(G.fl || 0, fl, .5);
@@ -211,7 +219,7 @@ G.ent = {
   },
   chase(speed){
     NAV.t=0;NAV.at=null;
-    this.mode='chase';this.sp=speed;this.surge=2.4;this.gap=2.1+Math.min(2.4,.8*(G.tries||0));this.t=this.lit=this.stun=this.blind=0;
+    this.mode='chase';this.sp=speed+G.Z.hiz;this.surge=2.4;this.gap=2.1+Math.min(2.4,.8*(G.tries||0));this.t=this.lit=this.stun=this.blind=0;
     G.chasing=true;G.cam=false;G.selfie=0;
   },
   tick(dt){
@@ -301,7 +309,7 @@ G.ent = {
   },
   // Running draws attention. A closed door or a different floor breaks contact.
   spawn(dt){
-    G.stalkT=Math.max(0,G.stalkT-dt);
+    G.stalkT=Math.max(0,G.stalkT-dt*G.Z.sik);
     G.noise=Math.max(0,(G.noise||0)+(G.sprinting?dt:G.stalkT<=0&&Math.hypot(G.vel.x,G.vel.z)>1?dt*.05:-dt*.7));
     if(G.noise<2.6||G.stalkT>0||G.phase)return;
     const ran=G.sprinting;

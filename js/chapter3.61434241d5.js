@@ -394,7 +394,7 @@ for (const s of CH3.sonlar) ENDS[s.id] = [s.ad, s.metin];
           return Math.min(.9, Math.max(.06, 1.25 - d / 4.5));
         }
         h.look = 0; h.un += dt; if (h.un < .16) return .1; G.ent.still = 0; G.ent.face();
-        const v = h.run ? 4.05 + Math.min(2.2, Math.max(0, d - 2.6) * .4) : h.v * (G.sprinting ? 1.95 : 1) + Math.min(1.4, Math.max(0, d - 9) * .2), to = NAV.next(p, dt); if (to) { const l = Math.max(.001, Math.hypot(to.x - p.x, to.z - p.z)), m = Math.min(v * dt, l) / l; p.x += (to.x - p.x) * m; p.z += (to.z - p.z) * m; } collide(p, .22);
+        const v = h.run ? 4.05 + G.Z.hiz + Math.min(2.2, Math.max(0, d - 2.6) * .4) : h.v * G.Z.sayma * (G.sprinting ? 1.95 : 1) + Math.min(1.4, Math.max(0, d - 9) * .2), to = NAV.next(p, dt); if (to) { const l = Math.max(.001, Math.hypot(to.x - p.x, to.z - p.z)), m = Math.min(v * dt, l) / l; p.x += (to.x - p.x) * m; p.z += (to.z - p.z) * m; } collide(p, .22);
         if (d < 1 && !G.dying && !G.freeze && G.sees(head)) { G.ent.still = 0; this.hunt = null; G.chasing = false; G.caught(); } return 0;
       };
     },

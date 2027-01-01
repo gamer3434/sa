@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000"><meta property="og:title" content="SKETCHER"><meta property="og:image" content="img/kapak.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23080808'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23b3140e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.4fef0a5ae1.css"></head>
+<link rel="stylesheet" href="style.1ffc7c1d46.css"></head>
 <body>
 <canvas id="c" aria-label="Oyun görüntüsü"></canvas>
 <div id="hud" hidden>
@@ -26,6 +26,7 @@
 </dialog>
 <section id="menu" class="scr">
   <button id="music" aria-pressed="false">♫ Yükleniyor…</button>
+  <div id="zor"><button id="mZor" aria-describedby="mZorN">Zorluk: Normal</button><small id="mZorN" role="status"></small></div>
   <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
     <filter id="worn" x="-5%" y="-10%" width="110%" height="120%">
       <feTurbulence type="fractalNoise" baseFrequency=".18 .57" numOctaves="3" result="dust"/>
@@ -67,13 +68,14 @@
 <section id="phone" class="scr" hidden><div id="pKasa"><div id="pDurum"><span id="pSaat2"></span><span id="pCek"></span></div><div id="pApp"></div><button id="pEv" aria-label="Ana ekran"></button></div><button id="pKapat">Telefonu kapat</button></section>
 <section id="set" class="scr ov" hidden><div class="box"><h2>Ayarlar</h2>
   <label for="sSens">Bakış hassasiyeti<input id="sSens" type="range" min=".3" max="2.5" step=".05"></label><label for="sVol">Genel ses<input id="sVol" type="range" min="0" max="1" step=".05"></label><label for="sSpeech">Konuşma sesi<input id="sSpeech" type="range" min="0" max="1" step=".01"></label><label for="sFx">Ortam ve efektler<input id="sFx" type="range" min="0" max="1" step=".01"></label><label for="sChase">Takip müziği<input id="sChase" type="range" min="0" max="1" step=".01"></label><label for="sBri">Parlaklık<input id="sBri" type="range" min=".6" max="2" step=".05"></label>
+  <label for="sZor">Zorluk<select id="sZor"><option value="kolay">Kolay</option><option value="normal">Normal</option><option value="kabus">Kabus</option></select></label>
   <label for="sGfx">Grafik<select id="sGfx"><option value="auto">Otomatik</option><option value="low">Düşük</option><option value="mid">Orta</option><option value="high">Yüksek</option><option value="ultra">Ultra</option></select></label>
   <p id="gfxHint" hidden>Doku kalitesi ve bazı ışık ayarları sayfa yenilendiğinde uygulanır.</p><div class="keys"><p><b>Bilgisayar:</b> WASD yürü, fare bak, Shift koş, X eğil, T telefon, F fener, C kamera, E incele, R pil değiştir, Tab belgeler, Esc duraklat.</p><p><b>Telefon:</b> Soldaki joystick ile yürü, sonuna kadar itince ya da Koş düğmesine dokununca koşarsın. Sağda parmağını sürükleyerek bak. Eğil ve Telefon düğmeleri sağdadır.</p></div><button id="setX">Tamam</button></div></section>
 <section id="cred" class="scr ov" hidden><div class="box"><h2>Krediler</h2><p>Hikâye ve yaratık tasarımı: gamer3434. Bölüm 2 metni: GPT.</p><p>Oyun: Claude Code ile yapıldı. 3B motor: three.js (MIT).</p><p>Yazı tipleri: Oswald, Courier Prime, Caveat, VT323 (OFL).</p><p>Arda ve Gizemli Ses için yapay zekâyla özgün Türkçe sesler üretildi.</p><p>Bulunan sonlar: <b id="crEnd"></b></p><button id="credX">Kapat</button></div></section>
 <section id="end" class="scr" hidden><div><p id="eName"></p><p id="eText"></p><h1>KAYIT SONLANDI</h1><p id="eQ">“ARDA'NIN HİKÂYESİ DAHA YENİ BAŞLIYOR...”</p><p id="eStat"></p><button id="eCh2">Bölüm 2</button> <button id="eTrailer">Fragmanı izle</button> <button id="eGo">Ana menü</button></div></section>
 <section id="off" class="scr" hidden><div><p>Kamera kapandı. Sekmeyi kapatabilirsin.</p><button id="offX">Menüye dön</button></div></section>
 <section id="rot"><p>Telefonu yatay çevir</p></section>
-<script src="vendor/three.min.js"></script><script src="js/textures.1d4cf90094.js"></script><script src="js/patient.0d4e42bb14.js"></script><script src="js/build.1d671d1a8e.js"></script><script src="js/audio.acc07b751d.js"></script><script src="js/engine.e15ee091ef.js"></script><script src="js/story.bf62cef9cd.js"></script><script src="js/prologue.d1b784036b.js"></script><script src="js/chapter2.fa1df9fb7a.js"></script>
-<script src="js/chapter3.5118fb9445.js"></script><script src="js/dialogue.6e10561571.js"></script><script src="js/phone.38f36c757e.js"></script>
-<script src="js/main.c0e2f7f6ca.js"></script>
+<script src="vendor/three.min.js"></script><script src="js/textures.1d4cf90094.js"></script><script src="js/patient.0d4e42bb14.js"></script><script src="js/build.1d671d1a8e.js"></script><script src="js/audio.acc07b751d.js"></script><script src="js/engine.047dd3c333.js"></script><script src="js/story.bf62cef9cd.js"></script><script src="js/prologue.d1b784036b.js"></script><script src="js/chapter2.fa1df9fb7a.js"></script>
+<script src="js/chapter3.61434241d5.js"></script><script src="js/dialogue.6e10561571.js"></script><script src="js/phone.38f36c757e.js"></script>
+<script src="js/main.1689f4dd82.js"></script>
 </body></html>

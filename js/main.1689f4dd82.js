@@ -52,7 +52,7 @@
       $('fade').style.transition='none'; $('fade').style.opacity=1; SND.blackout();
       G.after(.82,() => { if (my !== tok) return; SND.recover(); G.dying = 0; $('fade').style.transition=''; G.fear = 0; G.vel.set(0, 0, 0); const soft = attack.soft; attack.soft = null; if (soft) { G.pos.copy(soft.p); G.yaw = soft.yaw; G.pitch = 0; G.lag = null; G.stalkT = 60; G.bat = Math.max(.3, G.bat - .15); } else if (G.check) G.check(); else { G.pos.set(G.level.spawn[0], 0, G.level.spawn[1]); G.yaw = 0; G.stalkT = 60; G.bat = Math.max(.3, G.bat - .15); } G.freeze = false; $('fade').style.opacity = 0; G.say('Arda', 'Kayıt koptu... Hâlâ buradayım.', 2.4); }); }); };
   const docTotal = () => Object.values(DOCS).filter(d => (d.two || 0) === ({ bolum2: 1, bolum3: 2 }[G.chapter] || 0)).length;
-  G.finish = id => { $('fade').style.opacity = 1; SND.ambient(0); SND.tension(0); setTimeout(() => { tok++; G.ent.hide(); enter('end'); const f = store.get('ends', []); if (!f.includes(id)) f.push(id); store.set('ends', f); store.set('save', null); $('mCont').disabled = true; $('eName').textContent = ENDS[id][0]; $('eText').textContent = ENDS[id][1]; const two = G.chapter === 'bolum2', three = G.chapter === 'bolum3'; if (two) store.set('son2', id); $('eQ').textContent = three ? CH3.son_sozu : two ? '“BU KEZ KİMSE SAYMIYOR.”' : '“ARDA\'NIN HİKÂYESİ DAHA YENİ BAŞLIYOR...”'; $('eCh2').hidden = three; $('eCh2').textContent = two ? 'Bölüm 3' : 'Bölüm 2'; $('eStat').textContent = `Kaydedilen olay ${G.ev.length}/${three ? CH3.events : two ? CH2.events : 12}. Belgeler ${G.docs.length}/${docTotal()}. Anılar ${MEM()}/3. Bulunan sonlar ${f.length}/${Object.keys(ENDS).length}. Süre ${Math.max(1, Math.round(G.playTime / 60))} dk.`; show('end'); G.end = id; }, 1200); }; 
+  G.finish = id => { $('fade').style.opacity = 1; SND.ambient(0); SND.tension(0); setTimeout(() => { tok++; G.ent.hide(); enter('end'); const f = store.get('ends', []); if (!f.includes(id)) f.push(id); store.set('ends', f); store.set('save', null); $('mCont').disabled = true; $('eName').textContent = ENDS[id][0]; $('eText').textContent = ENDS[id][1]; const two = G.chapter === 'bolum2', three = G.chapter === 'bolum3'; if (two) store.set('son2', id); $('eQ').textContent = three ? CH3.son_sozu : two ? '“BU KEZ KİMSE SAYMIYOR.”' : '“ARDA\'NIN HİKÂYESİ DAHA YENİ BAŞLIYOR...”'; $('eCh2').hidden = three; $('eCh2').textContent = two ? 'Bölüm 3' : 'Bölüm 2'; $('eStat').textContent = `Kaydedilen olay ${G.ev.length}/${three ? CH3.events : two ? CH2.events : 12}. Belgeler ${G.docs.length}/${docTotal()}. Anılar ${MEM()}/3. Bulunan sonlar ${f.length}/${Object.keys(ENDS).length}. Süre ${Math.max(1, Math.round(G.playTime / 60))} dk. Zorluk: ${G.Z.ad}.`; show('end'); G.end = id; }, 1200); }; 
   // ---- Döngü ----
   let last = 0, acc = 0, fc = 0, curAct = null, cur = null, sT = 0; const el = { act: $('act'), sub: $('sub'), tc: $('tc'), bat: $('bat'), sp: $('spare'), tr: $('track'), ring: $('ring'), tn: $('trackn') }, set = (e, t) => { if (e._t !== t) { e._t = t; e.textContent = t; } };
   const los2 = (a, b) => { const m = G.sees; return m(b); };
@@ -62,7 +62,7 @@
       G.dread = Math.max(0, G.dread - dt);
       G.black = Math.max(0, (G.black || 0) - dt);
       document.body.classList.toggle('cine', !!G.freeze && !G.dying && G.clock - G.level.clock > 2);
-      if (!G.freeze && !G.chasing && !cur && !attack.now && G.ent.mode === 'off' && (!G.phase || G.phase === 'foto') && Math.abs(G.vel.x) + Math.abs(G.vel.z) > .5 && (ambushT -= dt) <= 0) ambushT = G.ambush() ? 55 + Math.random() * 60 : 3;
+      if (!G.freeze && !G.chasing && !cur && !attack.now && G.ent.mode === 'off' && (!G.phase || G.phase === 'foto') && Math.abs(G.vel.x) + Math.abs(G.vel.z) > .5 && (ambushT -= dt * G.Z.sik) <= 0) ambushT = G.ambush() ? 55 + Math.random() * 60 : 3;
       attack.tick(dt, cur);
       if (!G.freeze && !G.chasing && G.ent.mode==='off' && !attack.now && !cur && G.phase !== 'final' && (G.eerie -= dt) <= 0) {
         G.eerie = 23 + Math.random() * 28;
@@ -261,7 +261,7 @@ G.haunt();
       this.now=me;return true;
     },
     drop(p){
-      const S=THREE.MathUtils.smootherstep,e=E3.ent,hang=.85,end=hang+.3,ox=p.x,oz=p.z;let hit=0,dx=0,dz=0;
+      const S=THREE.MathUtils.smootherstep,e=E3.ent,hang=.85*G.Z.sure,end=hang+.3,ox=p.x,oz=p.z;let hit=0,dx=0,dz=0;
       const f=this.parts();f.hole.position.set(p.x,p.y-.012,p.z);f.hole.rotation.z=Math.random()*6;f.hole.visible=true;this.fall(V3(p.x,p.y,p.z),G.pos.y,1);
       SND.slam(.7,side(p));SND.hit(calm?.45:.95,side(p),'shriek');if(G.touch)navigator.vibrate?.([70,30,240]);if(!calm){G.shake=.6;G.punch=1;G.glitch(.16,.15)}G.fear=1;
       G.scare(p.x,p.z,p.y+1.7,t=>{
@@ -311,7 +311,7 @@ G.haunt();
         me.t+=dt;const t=me.t;d.solid.on=true;
         if(!me.a&&t>.35){me.a=1;d.speed=.3;d.want=.09;SND.creak(.3,pan());SND.breath(pan())}
         if(!me.on){
-          if(t<1.1)return;
+          if(t<1.1*G.Z.sure)return;
           if(!G.sees(V3(d.pos.x,d.pos.y+.4,d.pos.z))||Math.hypot(d.pos.x-G.pos.x,d.pos.z-G.pos.z)>3.1||G.ang(d.pos)>1.05){me.end();SND.slam(.7,pan());return this.done(25,true)}
           me.on=1;me.t0=t;d.speed=7;d.want=.5;SND.slam(.8,pan());SND.hit(calm?.45:.95,pan(),'rage');if(G.touch)navigator.vibrate?.([70,30,240]);if(!calm){G.shake=.6;G.punch=1;G.glitch(.14,.12)}G.fear=1;
           const lx=d.pos.x+(k?.02:s*back),lz=d.pos.z+(k?s*back:.02);
@@ -340,10 +340,10 @@ G.haunt();
       this.dust(dt);
       if(this.now){if(G.chasing||G.dying||G.freeze||G.phase==='final'){this.now.end&&this.now.end(true);this.now=null;this.cool=G.dying?75:40;ambushT=Math.max(ambushT,45);return}this.now.tick(dt);return}
       if(!this.free()||talking||G.unarmed||(G.phase&&G.phase!=='foto'))return;
-      if((this.cool-=dt)>0)return;
+      if((this.cool-=dt*G.Z.sik)>0)return;
       // Kapıya yaklaşan oyuncu her zaman saldırıya uğramaz; aynı kapı iki kez denenmez.
       const o=this.near(1.9);
-      if(o&&!o.d.tried){o.d.tried=1;if((!this.seen.kapi||Math.random()<.4)&&this.kapi()){this.seen.kapi=1;return}}
+      if(o&&!o.d.tried){o.d.tried=1;if((!this.seen.kapi||Math.random()<G.Z.kapi)&&this.kapi()){this.seen.kapi=1;return}}
       if(!this.seen.tavan&&Math.hypot(G.vel.x,G.vel.z)>.6&&this.cool<-9){if(this.tavan())this.seen.tavan=1;else this.cool=-6}
     },
   };
@@ -540,7 +540,9 @@ G.haunt();
   const openMail = (kind, ch) => () => { mailCh = ch; begin(); show('menu', false); show('end', false); fillMail(kind); show('mail'); G.state = 'mail'; $('fade').style.opacity = 0; };
   $('mCh2').onclick = openMail('iki', 'bolum2'); $('mCh3').onclick = openMail('uc', 'bolum3'); $('eCh2').onclick = () => (G.chapter === 'bolum2' ? openMail('uc', 'bolum3') : openMail('iki', 'bolum2'))();
   $('mailGo').onclick = () => { if (mailR) return mailR(); lockP(); start({ ch: mailCh }); }; $('mCont').disabled = !store.get('save'); $('mCont').onclick = () => { SND.init(); SND.setVol(G.opt.vol); full(); lockP(); start(store.get('save')); }; $('mCred').onclick = () => { $('crEnd').textContent = store.get('ends', []).length + '/' + Object.keys(ENDS).length; show('cred'); }; $('credX').onclick = () => show('cred', false); $('mQuit').onclick = () => { window.close(); show('menu', false); show('off'); }; $('offX').onclick = () => { show('off', false); show('menu'); }; $('eGo').onclick = () => { show('end', false); enter('menu'); show('menu'); $('fade').style.opacity = 0; };
-  const opt = () => { $('sSens').value = G.opt.sens; $('sVol').value = G.opt.vol; $('sSpeech').value=G.opt.speech; $('sFx').value=G.opt.fxLevel; $('sChase').value=G.opt.chaseLevel; $('sBri').value = G.opt.bri; $('sGfx').value = G.opt.gfx; show('set'); }; $('mSet').onclick = opt; $('pSet').onclick = opt; $('setX').onclick = () => show('set', false); for (const [i, k] of [['sSens', 'sens'], ['sVol', 'vol'], ['sSpeech','speech'],['sFx','fxLevel'],['sChase','chaseLevel'], ['sBri', 'bri']]) $(i).oninput = e => { G.opt[k] = +e.target.value; if (k === 'vol') SND.setVol(G.opt.vol); if(k==='speech') DIALOGUE.setVolume(G.opt.speech); if(k==='fxLevel'||k==='chaseLevel') SND.balance(G.opt.fxLevel,G.opt.chaseLevel); store.set('opt', G.opt); }; $('sGfx').onchange = e => { G.opt.gfx = e.target.value; store.set('opt', G.opt); if (E3.r) { E3.quality(); $('gfxHint').hidden = E3.initialQuality === G.opt.gfx; } };
+  const zorluk = z => { if (z) { G.opt.zor = z; store.set('opt', G.opt); } $('mZor').textContent = 'Zorluk: ' + G.Z.ad; $('mZorN').textContent = G.Z.not; $('sZor').value = ZOR[G.opt.zor] ? G.opt.zor : 'normal'; $('mZor').dataset.z = $('sZor').value; };
+  $('mZor').onclick = () => { const k = Object.keys(ZOR); SND.init(); SND.setVol(G.opt.vol); SND.click(); zorluk(k[(k.indexOf($('sZor').value) + 1) % k.length]); }; $('sZor').onchange = e => zorluk(e.target.value); zorluk();
+  const opt = () => { $('sSens').value = G.opt.sens; $('sVol').value = G.opt.vol; $('sSpeech').value=G.opt.speech; $('sFx').value=G.opt.fxLevel; $('sChase').value=G.opt.chaseLevel; $('sBri').value = G.opt.bri; $('sGfx').value = G.opt.gfx; zorluk(); show('set'); }; $('mSet').onclick = opt; $('pSet').onclick = opt; $('setX').onclick = () => show('set', false); for (const [i, k] of [['sSens', 'sens'], ['sVol', 'vol'], ['sSpeech','speech'],['sFx','fxLevel'],['sChase','chaseLevel'], ['sBri', 'bri']]) $(i).oninput = e => { G.opt[k] = +e.target.value; if (k === 'vol') SND.setVol(G.opt.vol); if(k==='speech') DIALOGUE.setVolume(G.opt.speech); if(k==='fxLevel'||k==='chaseLevel') SND.balance(G.opt.fxLevel,G.opt.chaseLevel); store.set('opt', G.opt); }; $('sGfx').onchange = e => { G.opt.gfx = e.target.value; store.set('opt', G.opt); if (E3.r) { E3.quality(); $('gfxHint').hidden = E3.initialQuality === G.opt.gfx; } };
   // kapak efektleri: yağmur, sis, titreyen kapı ışığı
   const fx = $('fx'), g = fx.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches; const drops = Array.from({ length: 65 }, () => [Math.random(), Math.random(), .4 + Math.random() * .6]); let ft = 0; const cover = n => { requestAnimationFrame(cover); if (G.state !== 'menu' || $('menu').hidden || calm) return; if (n - ft < 33) return; ft = n; const W = fx.width = Math.min(1100, fx.clientWidth || 800), H = fx.height = Math.round(W * innerHeight / innerWidth); g.strokeStyle = 'rgba(170,190,200,.17)'; g.lineWidth = 1; g.beginPath(); for (const d of drops) { d[1] += .001 * d[2]; d[0] -= .00032 * d[2]; if (d[1] > 1) { d[1] = -.05; d[0] = Math.random() * 1.1; } const x = d[0] * W, y = d[1] * H; g.moveTo(x, y); g.lineTo(x - .3 * d[2], y + 1.5 * d[2]); } g.stroke(); const k = Math.sin(n * .003) * Math.sin(n * .017) * Math.sin(n * .041); if (k > .25) { const q = g.createRadialGradient(W * .568, H * .66, 5, W * .568, H * .66, W * .16); q.addColorStop(0, 'rgba(0,0,0,.72)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(W * .38, H * .5, W * .38, H * .5); } for (let i = 0; i < 3; i++) { const x = ((n * .000016 * (i + 1) + i * .37) % 1.5 - .25) * W, q = g.createRadialGradient(x, H * .74, 0, x, H * .74, W * .3); q.addColorStop(0, 'rgba(150,165,170,.09)'); q.addColorStop(1, 'rgba(150,165,170,0)'); g.fillStyle = q; g.fillRect(0, H * .45, W, H * .55); } }; requestAnimationFrame(cover);
 }
