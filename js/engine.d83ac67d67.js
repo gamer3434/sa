@@ -118,6 +118,62 @@ G.player = dt => {
 };
 E3.fr = 0;
 
+// ---- Yol bulma ----
+// Yol kapalıysa oyuncudan dışa doğru bir uzaklık alanı kurulur, varlık bu alanda aşağı iner.
+const NAV = {
+  c:.2, t:0, at:null,
+  open(a,b,y){
+    const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/.12);
+    const near=G.level.b.solids.filter(s=>s.on&&Math.abs(s.y-y)<=1.6);
+    for(let i=1;i<n;i++){
+      const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;
+      for(const s of near)if(Math.hypot(x-TEX.clamp(x,s.x0,s.x1),z-TEX.clamp(z,s.z0,s.z1))<.215)return false;
+    }
+    return true;
+  },
+  build(p){
+    const c=this.c,m=7,x0=Math.min(p.x,G.pos.x)-m,z0=Math.min(p.z,G.pos.z)-m;
+    const w=Math.ceil((Math.max(p.x,G.pos.x)+m-x0)/c),h=Math.ceil((Math.max(p.z,G.pos.z)+m-z0)/c),f=new Int32Array(w*h).fill(-1),r=.24;
+    for(const s of G.level.b.solids){
+      if(!s.on||Math.abs(s.y-p.y)>1.6)continue;
+      const i1=Math.min(w-1,Math.ceil((s.x1+r-x0)/c)),j1=Math.min(h-1,Math.ceil((s.z1+r-z0)/c));
+      for(let j=Math.max(0,Math.floor((s.z0-r-z0)/c));j<=j1;j++)for(let i=Math.max(0,Math.floor((s.x0-r-x0)/c));i<=i1;i++){
+        const x=x0+(i+.5)*c,z=z0+(j+.5)*c;
+        if(Math.hypot(x-TEX.clamp(x,s.x0,s.x1),z-TEX.clamp(z,s.z0,s.z1))<r)f[j*w+i]=-2;
+      }
+    }
+    const k=Math.floor((G.pos.z-z0)/c)*w+Math.floor((G.pos.x-x0)/c),q=[k];f[k]=0;
+    for(let a=0;a<q.length;a++){
+      const n=q[a],i=n%w;
+      for(const o of [i>0?n-1:-1,i<w-1?n+1:-1,n-w,n+w])if(o>=0&&o<f.length&&f[o]===-1){f[o]=f[n]+1;q.push(o)}
+    }
+    this.grid={f,w,h,x0,z0};
+  },
+  next(p,dt){
+    if(this.open(p,G.pos,p.y)){this.at=null;this.t=0;return G.pos}
+    if((this.t-=dt)<=0){
+      this.t=.3;this.build(p);
+      const {f,w,h,x0,z0}=this.grid,c=this.c,ci=Math.floor((p.x-x0)/c),cj=Math.floor((p.z-z0)/c);
+      let n=-1,best=1e9;
+      for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){
+        const u=ci+i,v=cj+j;if(u<0||v<0||u>=w||v>=h)continue;
+        const g=f[v*w+u];if(g>=0&&g+2*Math.hypot(i,j)<best){best=g+2*Math.hypot(i,j);n=v*w+u}
+      }
+      this.at=null;
+      if(n>=0){
+        const P=k=>({x:x0+(k%w+.5)*c,z:z0+(Math.floor(k/w)+.5)*c});
+        this.at=P(n);
+        // Görünen en uzak basamağı hedefle.
+        for(let s=0;s<14&&f[n]>0;s++){
+          const nb=[n-1,n+1,n-w,n+w].find(o=>f[o]>=0&&f[o]<f[n]);if(nb===undefined)break;
+          n=nb;const o=P(n);if(!this.open(p,o,p.y))break;this.at=o;
+        }
+      }
+    }
+    return this.at;
+  }
+};
+
 // ---- Varlık ----
 G.ent = {
   mode:'off', t:0, lit:0,
@@ -136,6 +192,7 @@ G.ent = {
     E3.ent.rotation.y=Math.atan2(G.pos.x-p.x,G.pos.z-p.z);
   },
   chase(speed){
+    NAV.t=0;NAV.at=null;
     this.mode='chase';this.sp=speed;this.t=this.lit=this.stun=this.blind=0;
     G.chasing=true;G.cam=false;G.selfie=0;
   },
@@ -183,7 +240,11 @@ G.ent = {
       if(!hunt&&(!clear||this.t>13||G.freeze))return this.vanish(true);
       const v=hunt?this.sp+Math.max(0,d-12)*.18:this.seen?1.65:2.22;
       if(!this.stun && this.t>(hunt?.55:1.2)){
-        const m=Math.min(v*dt,d)/d;p.x+=(G.pos.x-p.x)*m;p.z+=(G.pos.z-p.z)*m;
+        const to=NAV.next(p,dt);
+        if(to){
+          const l=Math.max(.001,Math.hypot(to.x-p.x,to.z-p.z)),m=Math.min(v*dt,l)/l;
+          p.x+=(to.x-p.x)*m;p.z+=(to.z-p.z)*m;
+        }
         collide(p,.22);
       }
       if(d<.94 && clear && !this.stun && !G.dying && !G.freeze)return G.caught();
