@@ -9,7 +9,7 @@ const SND = (() => {
   const rooms={giris:'rain',hastane:'ward',okul:'hall',ev:'rain',bolum2:'ward'};
   const hums=new Map();
   const banks={giris:['jingle'],bolum2:['chalk'],hastane:['jingle'],okul:['giggle','schoolbell','chalk'],ev:['groan']};
-  const common=['dehset','korku0','korku1','korku5','korku6','gills','talon0','talon1','talon2','bellow','screech','pant','rasp','shriek','rage','impact','hinge','groan','page','folder','handle','shut','bolt','switch','jingle','pursuit'];
+  const common=['dehset','korku0','korku1','korku2','korku3','korku5','korku6','gills','talon0','talon1','talon2','bellow','screech','pant','rasp','shriek','rage','impact','hinge','groan','page','folder','handle','shut','bolt','switch','jingle','pursuit'];
   const pending=new Map(), layers=new Map();
   let chapter, room, ambience=0, music=true, clock=0, effort=0, tension=0;
   let effects, beds, score, duckBus, reverbGain, playing=false, buried=false;
@@ -314,9 +314,9 @@ const SND = (() => {
       for(const [at,f,v] of [[0,900,.20],[.75,520,.26]]){S.n({f,f2:f*.55,type:'bandpass',q:1.1,d:.85,a:.28,v,at,pan,r:.12});S.n({f:f*3.1,type:'bandpass',q:.7,d:.7,a:.3,v:v*.3,at,pan,r:.1})}
       S.o({f:54,f2:41,d:1.5,a:.4,v:.10,pan,r:.1});
     },
-    // Uzaktan gelen tekil sesler: mırıldanan çocuk, sürtünme, metal kapı.
+    // Uzaktan gelen tekil sesler: mırıldanan çocuk, sürtünme, hıçkırık, metal kapı.
     eerie(pan=0){
-      const pool=[0,1,6].filter(i=>samples['korku'+i]&&i!==S.lastEerie);if(!pool.length)return false;
+      const pool=[0,1,2,3,6].filter(i=>samples['korku'+i]&&i!==S.lastEerie);if(!pool.length)return false;
       const i=S.lastEerie=pool[Math.random()*pool.length|0];
       return S.sample('korku'+i,.42,pan,.93+Math.random()*.1,.55,5200);
     },
