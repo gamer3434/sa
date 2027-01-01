@@ -197,6 +197,7 @@ G.ent = {
     const e=E3.ent;
     e.visible=true; e.position.set(x,y,z);
     if(face)this.face();
+    e.userData.grab=0;e.userData.onSnap=()=>{if(G.state!=='play'||G.dying||this.still)return;const q=e.position,X=q.x-G.pos.x,Z=q.z-G.pos.z,D=Math.max(1,Math.hypot(X,Z));if(D<14)SND.crack(.5/(1+D*.16),.9*(X*Math.cos(G.yaw)-Z*Math.sin(G.yaw))/D)};
     Object.assign(this,{mode:'stand',lastX:x,lastZ:z,stride:.42,t:0,lit:0,stun:0,blind:0,seen:false,script:null});
   },
   hide() {
@@ -219,20 +220,21 @@ G.ent = {
       if(G.stalk && !G.freeze && !G.dying && G.state==='play')this.spawn(dt);
       G.prox=0;return;
     }
-    this.t+=dt;
+    this.t+=dt;if(this.mode!=='hold')e.userData.grab=0;
     const d=Math.max(.001,Math.hypot(p.x-G.pos.x,p.z-G.pos.z));
     G.prox=TEX.clamp(1-d/11);
     if(G.state!=='play')return;
     let attack=0;
     if(this.mode==='hold'){
-      const lunge=THREE.MathUtils.smootherstep(this.t,0,.195);
+      // Yakalama: yüzüne döner, kollarını açar, kapanır, ağzına doğru kaldırır.
+      const S=THREE.MathUtils.smootherstep,snap=S(this.t,.10,.27),pull=S(this.t,.42,this.end||.98);
       const aim=Math.atan2(G.pos.x-p.x,G.pos.z-p.z);
       const diff=aim-G.yaw;
       G.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*23));
-      G.pitch*=Math.exp(-dt*18);
-      const gap=(1.02-.34*lunge)/d;
-      p.set(G.pos.x+(p.x-G.pos.x)*gap,G.pos.y+.055+.095*Math.sin(Math.PI*lunge),G.pos.z+(p.z-G.pos.z)*gap);
-      this.face();attack=.21+.79*lunge;
+      G.pitch+=(.05-.16*pull-G.pitch)*(1-Math.exp(-dt*18));
+      const gap=(1.30-.42*snap-.40*pull)/d;
+      p.set(G.pos.x+(p.x-G.pos.x)*gap,G.pos.y+.02+.06*snap+.13*pull,G.pos.z+(p.z-G.pos.z)*gap);
+      this.face();attack=.20+.10*S(this.t,0,.09)+.70*snap;e.userData.grab=pull;
     } else if(this.script){
       attack=this.script(this.t,dt)||0;
       if(!e.visible){G.prox=0;return;}
@@ -286,7 +288,7 @@ G.ent = {
         this.stride-=stride;
         const dx=p.x-G.pos.x,dz=p.z-G.pos.z;
         const pan=.9*(dx*Math.cos(G.yaw)-dz*Math.sin(G.yaw))/Math.max(.1,Math.hypot(dx,dz));
-        SND.pursuer(d,pan,speed>3,G.level.step,!G.sees(this.head()));
+        SND.pursuer(d,pan,speed>3,G.level.step,!G.sees(this.head()),this.foot=!this.foot);
       }
     }
   },

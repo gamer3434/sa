@@ -194,7 +194,11 @@ const SND = (() => {
         if (Math.random()<.17) S.creak(.045,pan);
       }
     },
-    pursuer(distance, pan, chase, surface, obstruction=false) {
+    crack(v=.3,pan=0) { // boyun ve parmak çıtırtısı
+      if(!c)return;
+      for(let i=0,at=0;i<4;i++,at+=.018+Math.random()*.05){S.n({f:2600+Math.random()*2200,f2:900,type:'bandpass',q:4,at,d:.035,v:v*(1-.18*i),pan,r:.35});S.o({f:210+Math.random()*120,f2:70,at,d:.05,v:v*.5,pan,r:.2})}
+    },
+    pursuer(distance, pan, chase, surface, obstruction=false, drag=false) {
       if(!c || distance>24) return;
       const v = (obstruction?.28:1) * (chase ? .93 : .7) / (1+Math.pow(distance/6,1.45));
       const rate = (chase ? 1.08 : .78) + .085*Math.random();
@@ -203,6 +207,7 @@ const SND = (() => {
       const landed=S.sample('talon'+talon,v*.86,pan,rate*(surface==='wood'?.86:1),.33,cutoff);
       S.sample('weight',v*(landed?.39:.76),pan,rate*.86,.45,cutoff);
       S.o({f:102,f2:39,d:.32,v:v*.29,pan,r:.72});
+      if(drag&&!chase)S.n({f:620,f2:240,type:'bandpass',q:2.2,at:.16,a:.12,d:.62,v:v*.42,pan,r:.5});
       S.n({f:520,f2:120,d:.24,v:v*.29,pan,r:.6});
       S.n({f:surface==='wood'?780:2100,f2:270,type:'bandpass',q:1.8,at:.1,d:.32,v:v*.29,pan,r:.66});
     },

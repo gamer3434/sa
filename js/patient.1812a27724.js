@@ -124,11 +124,17 @@ const Patient=(()=>{
       }
       const arm=group(body,k*.337,.088,-.086);arms.push([k,arm]);
       bulb(arm,m.hide,k*.123,-.228,0,.122,.342,.149,k*.47);scrawl(arm,[k*.17,-.2,.02],[.16,.33,.15],.9,26,1.3);
-      for(let j=0;j<3;j++){
-        const x=.135+j*.064,len=.86+.14*sin(j*2+k);
-        tendon(arm,m.hide,[[k*x,-.24,.014],[k*(x+.073),-.487,.044],[k*(x+.114),-.69,.11],[k*(x+.085),-len,.186]],.082,.095,22,13);
-        tendon(arm,m.ridge,[[k*(x+.108),-.705,.126],[k*(x+.085),-len,.186],[k*(x+.041),-len-.06,.244]],.026);
+      // Dört parmak, her biri kendi ekleminden açılıp kapanır.
+      const fingers=[];
+      for(let j=0;j<4;j++){
+        const x=.115+j*.052,len=.98+.15*sin(j*2+k)-(j===3?.16:0),f=group(arm,k*x,-.36,.03),n=group(f,k*.05,-.30,.05);
+        tendon(f,m.hide,[[0,.13,-.02],[k*.03,-.06,.012],[k*.05,-.19,.035],[k*.05,-.31,.05]],.07,.42,16,12);
+        bulb(f,m.ridge,k*.05,-.30,.05,.036,.042,.036);
+        tendon(n,m.hide,[[0,.02,0],[k*.012,-.13,.035],[0,-(len-.66)*.8,.075],[-k*.012,-(len-.66),.125]],.032,.12,18,11);
+        tendon(n,m.bone,[[k*.004,-(len-.66)*.72,.066],[-k*.01,-(len-.66)*.95,.115],[-k*.045,-(len-.66)*1.13,.205]],.0125,.05,10,8);
+        fingers.push([j,f,n]);
       }
+      arm.userData.fingers=fingers;
       // Pelerin gibi açılan kol: altta iki sivri uç.
       patch(arm,m.hide,40,18,(u,v)=>{
         const t=tau*u,c=cos(t),q=pow(v,.8),tip=Math.exp(-pow((abs(c)-.7)/.25,2));
@@ -137,9 +143,12 @@ const Patient=(()=>{
       });
       for(let j=0;j<7;j++)tendon(arm,m.ridge,[[k*.035,.026,.067],[k*(.112+j*.017),-.22,.144],[k*(.174+j*.018),-.518,.092]],.007,.08);
       const leg=group(root,k*.139,.738,-.13);legs.push([k,leg]);
-      tendon(leg,m.hide,[[0,.17,0],[k*.018,-.126,.045],[k*.032,-.47,-.044],[0,-.681,.017]],.139,.51,22,16);
-      bulb(leg,m.ridge,0,-.665,.068,.089,.07,.139);
-      for(let j=-1;j<=1;j++)tendon(leg,m.ridge,[[.04*j,-.647,.124],[.049*j,-.67,.204],[.055*j,-.727,.25]],.031);
+      tendon(leg,m.hide,[[0,.17,0],[k*.018,-.06,.03],[k*.026,-.22,.03],[k*.03,-.36,.0]],.139,.66,18,16);
+      const shin=group(leg,k*.03,-.33,.0);leg.userData.shin=shin;
+      bulb(shin,m.ridge,0,0,.02,.092,.095,.09);
+      tendon(shin,m.hide,[[0,.05,.01],[-k*.006,-.12,-.035],[-k*.024,-.25,-.02],[-k*.03,-.36,.015]],.092,.66,18,14);
+      bulb(shin,m.ridge,-k*.03,-.335,.068,.089,.07,.139);
+      for(let j=-1;j<=1;j++)tendon(shin,m.ridge,[[.04*j-k*.03,-.317,.124],[.049*j-k*.03,-.34,.204],[.055*j-k*.03,-.397,.25]],.031);
     }
     function edge(t,r,z=0){
       const b=signed(cos(t),.83),a=signed(sin(t),.85);
@@ -176,24 +185,51 @@ const Patient=(()=>{
       g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
       const mesh=new T.Mesh(g,mat);mesh.castShadow=mat!==m.wet&&mat!==m.ink;mesh.receiveShadow=true;o.add(mesh);
     }
-    let stride=0,lastTime;
+    // ---- Hareket ----
+    // Yürürken bir bacağını sürükler, başı kopuk kopuk seğirir. Koşarken öne yıkılıp pençeleriyle havayı tırmalar.
+    let phase=0,lastTime,run=0,walk=0,leap=0,hit=0,snapped=-1;
+    const ease=(x,a,b)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k,chance=n=>{const x=sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
     root.userData.tick=(t,speed=0,attack=0,stun=0)=>{
       const dt=Math.min(.065,Math.max(0,t-(lastTime??t)));lastTime=t;
-      stride+=dt*(4+Math.min(7,speed*1.7));
-      const run=Math.min(speed/3.8,1),cycle=stride,breath=sin(t*2.82);
-      body.position.y=1.37+.012*breath+run*.052*abs(sin(cycle))-.073*stun;
-      body.position.z=-.043*(1-attack)*run+.034*attack;
-      body.rotation.set(.076*run-.24*stun+.095*attack,.083*sin(cycle)*run+.044*sin(t*2.1),.04*sin(t*1.8)+attack*.082);
-      maw.rotation.z=.024*sin(t*3)+attack*.048;
-      maw.rotation.x=.028*breath-.065*attack;
-      maw.scale.set(.82+.056*breath+.25*attack-.21*stun,.947+.027*breath+.056*attack,1+.083*attack);
-      maw.position.z=.011+.021*attack;
+      const soft=1-Math.exp(-dt*9),grab=root.userData.grab||0;
+      run+=(ease(speed,2.4,3.6)-run)*soft;walk+=(Math.min(1,speed/1.1)*(1-run)-walk)*soft;leap+=(ease(speed,4.9,6.2)-leap)*soft;
+      hit+=(attack-hit)*(1-Math.exp(-dt*(attack>hit?34:7)));if(!dt)hit=attack;
+      phase+=dt*Math.min(speed,8)*PI/(speed>3?1.35:.96);
+      const c=phase,limp=walk*(1-run),breath=sin(t*2.3),idle=(1-walk)*(1-run);
+      const wind=ease(hit,.04,.36)*(1-ease(hit,.46,.82)),strike=ease(hit,.46,.9);
+      // Seğirme: 2 saniyede bir, bir anlığına boynu kırılır gibi yana atar.
+      const cell=Math.floor(t/2.1),u=(t-cell*2.1-chance(cell)*1.5)/.17,tic=u>0&&u<1?(u<.3?u/.3:pow(1-(u-.3)/.7,.6))*(chance(cell+9)<.5?-1:1)*(1-.8*hit):0;
+      if(u>0&&u<1&&snapped!==cell){snapped=cell;root.userData.onSnap&&root.userData.onSnap()}
+      const tilt=idle*(1-hit)*.20*Math.max(-1,Math.min(1,2.4*sin(t*.43+1)))+tic*.34;
+      const drop=.035*limp*(.6+.9*Math.max(0,sin(c)))+run*(.115+.055*cos(2*c))+.07*wind+.10*stun-.03*leap;
+      const bend=Math.acos(Math.max(.3,1-Math.max(0,drop)/.67));
+      body.position.set(.055*limp*sin(c+.5)+.012*tic,1.37-drop+.01*breath,-.03+.07*run+.16*strike-.10*wind+.14*leap);
+      body.rotation.set(.10*limp+.47*run+.20*leap-.30*wind*(1-.5*run)+.24*strike*(1-run)-.26*stun+.03*breath,
+        .19*limp*sin(c)+.21*run*sin(c)+.05*sin(t*1.3)*idle+tic*.25,
+        tilt+limp*(.13*sin(c+.3)+.05)+run*.07*sin(c)+.06*hit*sin(t*31)+.16*stun*sin(t*5));
+      const gape=.10*Math.max(0,sin(2*c))*run+.05*abs(sin(t*19))*hit;
+      maw.rotation.set(.03*breath-.10*wind-.05*run,0,.03*sin(t*3)-tilt*.45);
+      maw.scale.set(.80+.05*breath+.16*run+.14*wind+.34*strike+gape-.21*stun+.30*grab,.93+.03*breath+.08*run+.10*wind+.19*strike+gape*.6+.22*grab,1+.12*strike);
+      maw.position.z=.011+.05*strike+.03*grab;
       for(const [k,arm] of arms){
-        arm.rotation.x=k*run*.54*sin(cycle)-attack*(G.ent.mode==="scene"?.62:.96)-.11+.057*breath;
-        arm.rotation.y=k*(.115*sin(t*3.1)-.22*attack);
-        arm.rotation.z=k*((G.ent.mode==="scene"?-.31+.245*attack:.055+.13*attack)+.037*sin(t*2.7+k));
+        const g=c+(k>0?PI:0),far=k>0?1:.35;
+        let x=-.10-limp*(.34*far+.20*sin(g))-run*(1.28+.62*sin(g)+.25*leap)+.05*breath,z=k*(.07+.05*limp+.10*run*(1+cos(g))+.035*sin(t*1.9+k)),y=k*-.10*run;
+        x=mix(x,-2.35-.12*k,wind);z=mix(z,k*.72,wind);x=mix(x,-1.52,strike);z=mix(z,k*(.20-.34*grab),strike);y=mix(y,-k*(.30+.28*grab),strike);
+        arm.rotation.set(x+tic*.2*k,y,z);
+        for(const [j,f,n] of arm.userData.fingers){
+          const twitch=.11*pow(Math.max(0,sin(t*(2.1+j*.37)+j*2+k)),6),s=(j-1.5)*.13;
+          f.rotation.set(-.10*wind+.12*limp+twitch+run*(.10+.28*Math.max(0,sin(g)))+strike*(.18+.34*grab),0,k*s*(.5+1.9*wind+.7*strike+.5*run));
+          n.rotation.x=.10+twitch*2-.30*wind+run*(.35+.35*Math.max(0,sin(g)))+strike*(.45+.55*grab);
+        }
       }
-      for(const [k,leg] of legs)leg.rotation.x=-k*run*.79*sin(cycle);
+      for(const [k,leg] of legs){
+        const g=c+(k>0?0:PI),lame=k<0?limp:0,sw=Math.max(0,cos(g));
+        const A=(.46*walk)*(1-.5*lame)+.92*run;
+        leg.position.y=.738-drop;
+        leg.rotation.set(-bend-A*sin(g)-.18*run*sw,lame*-.35,k*(.03+.07*wind)-lame*.07);
+        leg.userData.shin.rotation.x=2*bend+(.62*walk*(1-.85*lame)+1.28*run)*sw+.10*run;
+      }
+      m.red.emissiveIntensity=.8+.35*sin(t*7.3)*sin(t*2.9)+1.5*hit;
     };
     root.userData.tick(0);return root;
   }

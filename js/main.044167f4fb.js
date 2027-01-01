@@ -43,7 +43,10 @@
     G.ent.tick(0);
     if(G.touch)navigator.vibrate?.([120,30,420]);SND.rush(.59);SND.sting(.41);SND.scream(.63,0,'rage');
     if(!calm){G.shake=.5;G.glitch(.14,.1);G.punch=1}
-    const my = tok; G.after(.36,() => {
+    // Ardından gelen ikinci nefes: ağız kapanmadan hemen önce bütün sesler çekilir.
+    const end=calm?.42:1.02;G.ent.end=end-.04;
+    if(!calm){G.after(.27,()=>{G.shake=.9;G.punch=.8;SND.hit(.7,0,'shriek')});G.after(.46,()=>{SND.crack(.6);G.glitch(.3,.3)});G.after(.72,()=>{SND.hush(.5);SND.crack(.8);G.shake=1})}
+    const my = tok; G.after(end,() => {
       if (my !== tok) return;
       G.ent.hide();
       $('fade').style.transition='none'; $('fade').style.opacity=1; SND.blackout();
@@ -70,7 +73,7 @@ G.haunt();
       if (!meter.hidden) {
         meter.firstElementChild.style.transform = 'scaleX(' + G.stam + ')';
         meter.classList.toggle('low', !!G.tired);
-      } if (G.shake > 0) { G.shake -= dt; const k = Math.min(1, G.shake) * .03; E3.cam.rotation.x += (Math.random() - .5) * k; E3.cam.rotation.y += (Math.random() - .5) * k; E3.cam.updateMatrixWorld(); } G.level.update(dt); if (G.state !== 'play') return; G.ent.tick(dt);
+      } if (G.ent.mode === 'hold' && !calm) { const k = E3.ent.userData.grab || 0; E3.cam.position.y += .10 * k; E3.cam.rotation.z += .22 * k * Math.sin(G.ent.t * 9); E3.hand.visible = false; E3.beam.visible = false; const fl = E3.flash, cp = E3.cam.position, ry = G.yaw; fl.position.set(cp.x + Math.sin(ry) * .2, cp.y - .42, cp.z + Math.cos(ry) * .2); fl.target.position.set(cp.x - Math.sin(ry), cp.y + .05, cp.z - Math.cos(ry)); fl.target.updateMatrixWorld(); fl.intensity = (3 + 4 * (1 - k)) * (Math.sin(G.ent.t * 61) * Math.sin(G.ent.t * 23) > -.35 ? 1 : .12); E3.cam.updateMatrixWorld(); } if (G.shake > 0) { G.shake -= dt; const k = Math.min(1, G.shake) * .03; E3.cam.rotation.x += (Math.random() - .5) * k; E3.cam.rotation.y += (Math.random() - .5) * k; E3.cam.updateMatrixWorld(); } G.level.update(dt); if (G.state !== 'play') return; G.ent.tick(dt);
       for (const z of [...G.zones]) if (G.pos.x > z.x0 && G.pos.x < z.x1 && G.pos.z > z.z0 && G.pos.z < z.z1 && (!z.when || z.when())) { G.zones.splice(G.zones.indexOf(z), 1); z.fn(); if (G.state !== 'play') return; }
       for (const d of G.level.b.doors) if (d.t !== d.want) { const s = Math.sign(d.want - d.t); d.t += s * dt * d.speed; if ((d.want - d.t) * s <= 0) d.t = d.want; const e = d.t * d.t * (3 - 2 * d.t); d.g.rotation.y = d.base + d.dir * 1.75 * e; d.solid.on = d.t < .4; }
       const f = G.fwd(), o = E3.cam.position; let best = null, bs = 9; const test = (p, r, a) => { const v = p.clone().sub(o), l = v.length(); if (l > r) return;
@@ -132,7 +135,7 @@ G.haunt();
       p.set(x,y,z).lerp(landing,f);
       p.y+=(calm?.025:.118)*Math.sin(Math.PI*f);
       G.ent.face();
-      return .15+.85*f;
+      return .12+.88*Math.min(1,(t-start)/duration*1.15);
     });
     E3.ent.visible=false;
   };
