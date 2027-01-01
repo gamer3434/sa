@@ -28,8 +28,36 @@ const aged = f => (g, W, H) => { const c = document.createElement('canvas'); c.w
 const TX = {}; const tx = (k, f) => TX[k] ||= f(); const blood = i => tx('b' + i, () => TEX.splat(i, 38, 10, 7, .16, .47)), stain = i => tx('s' + i, () => TEX.splat(i + 20, 24, 20, 12, .3, .36));
 const artTex = (k, w, h, f, bg) => tx(k, () => TEX.canvas(w, h, (g, W, H) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, W, H); } f(g, W, H); }));
 const wallScrib = (b, x, y, z, h, ry, seed = 3) => b.decal(artTex('scr' + seed, 512, 768, (g, W, H) => scribble(g, W / 2, H * .97, H * .93, seed)), x, y, z, h * .667, h, ry);
+function trace(b,x,z,sign) {
+  const print=artTex('bloody-palm',384,640,c=>{
+    let seed=149;
+    const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+    function stain(x,y,rx,ry,angle){
+      for(let i=0;i<360;i++) {
+        const theta=rand()*Math.PI*2,d=Math.sqrt(rand()),u=rx*d*Math.cos(theta),v=ry*d*Math.sin(theta);
+        c.fillStyle='rgba('+(69+rand()*43|0)+',9,6,'+(.14+rand()*.54)+')';
+        c.beginPath();c.ellipse(x+u*Math.cos(angle)-v*Math.sin(angle),y+u*Math.sin(angle)+v*Math.cos(angle),rand()*5+.3,rand()*8+.4,angle,0,Math.PI*2);c.fill();
+      }
+    }
+    stain(194,279,83,77,-.3);stain(146,325,42,58,-.38);stain(91,248,23,77,-.68);
+    for(let i=0;i<4;i++){
+      const h=[142,104,114,168][i],x=132+49*i;
+      stain(x,h,16,73-i*4,(i-1)*.14);
+      c.fillStyle='#560c09bc';
+      for(let j=0;j<5;j++){
+        const u=x+rand()*27-14, end=350+rand()*246;
+        c.beginPath();c.moveTo(u,260);c.lineTo(u+2+rand()*7,260);c.lineTo(u+1,end);c.fill();
+        c.beginPath();c.ellipse(u+1,end,2,5,0,0,7);c.fill();
+      }
+    }
+    c.globalCompositeOperation='destination-out';
+    for(let i=0;i<3800;i++) c.fillRect(rand()*384,rand()*640,rand()*3,rand()*6);
+  });
+  b.decal(print,x,1.30,z,.35,.58,sign*Math.PI/2,false,.11*sign,{roughness:.44});
+  b.decal(blood(13),x*.58,.009,z-.6,.82,1.45,0,true,.22*sign);
+}
 function battery(x, y, z) { const m = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .06, 14), MATS.get('dark')), b = new THREE.Mesh(new THREE.CylinderGeometry(.0165, .0165, .022, 14), new THREE.MeshStandardMaterial({ color: 0xc07a28, metalness: .7, roughness: .3, emissive: 0x1c0c02 })); b.position.y = .02; for (const dx of [0, .037]) { const c = new THREE.Group(); c.add(a.clone(), b.clone()); c.position.x = dx; m.add(c); } m.position.set(x, y + .03, z); m.rotation.y = x * 7; G.level.b.root.add(m); G.act({ pos: V3(x, y + .06, z), label: 'Pili al', once: 1, fn() { m.visible = false; G.spare++; SND.click(); G.note('Yedek pil +1'); } }); }
-function sheetDoc(id, x, y, z, o = {}) { const m = new THREE.Mesh(new THREE.PlaneGeometry(o.w || .21, o.h || .3), new THREE.MeshStandardMaterial({ map: o.map || artTex('dc' + id, 256, 360, (g, W, H) => { g.fillStyle = '#b9ae90'; g.fillRect(0, 0, W, H); g.fillStyle = '#3a3222'; g.fillRect(24, 26, 130, 9); for (let i = 0; i < 17; i++) g.fillRect(24, 58 + i * 16, 120 + (i * 53 % 88), 3); }), roughness: .9, side: 2 })); m.position.set(x, y, z); if (o.wall !== undefined) m.rotation.y = o.wall; else m.rotation.set(-Math.PI / 2, 0, o.rot || .3); m.receiveShadow = true; G.level.b.root.add(m); G.act({ pos: V3(x, y + .03, z), label: o.label || 'Oku: ' + DOCS[id].t, r: o.r, when: o.when, async fn() { await G.doc(id); o.after && o.after(); } }); return m; }
+function sheetDoc(id, x, y, z, o = {}) { const m = new THREE.Mesh(new THREE.PlaneGeometry(o.w || .21, o.h || .3), new THREE.MeshStandardMaterial({ map: o.map || artTex('dc' + id, 256, 360, (g, W, H) => { g.fillStyle = '#b9ae90'; g.fillRect(0, 0, W, H); g.fillStyle = '#3a3222'; g.fillRect(24, 26, 130, 9); for (let i = 0; i < 17; i++) g.fillRect(24, 58 + i * 16, 120 + (i * 53 % 88), 3); }), roughness: .9, side: 2 })); m.position.set(x, y, z); if (o.wall !== undefined) m.rotation.y = o.wall; else m.rotation.set(-Math.PI / 2, 0, o.rot || .3); m.receiveShadow = true; G.level.b.root.add(m); G.act({ pos: V3(x, y + .03, z), sheet: true, label: o.label || 'Oku: ' + DOCS[id].t, r: o.r, when: o.when, async fn() { await G.doc(id); o.after && o.after(); } }); return m; }
 const zone = (x0, x1, z0, z1, fn, when) => G.zones.push({ x0, x1, z0, z1, fn, when });
 const say = (a, b, c) => G.say(a, b, c), after = (t, f) => G.after(t, f), door = id => G.level.b.doors.find(d => d.id === id);
 
@@ -74,23 +102,71 @@ const LEVELS = {
       b.at(-6.6, 0, -33.2, Math.PI / 2, P.desk); b.at(-5, 0, -35.3, 0, b => P.cabinet(b, 'green', 1.8)); b.at(-4.2, 0, -29.3, Math.PI, P.gurney); b.box('white', -7.25, 1.25, -30.6, .08, .75, 1.7); this.xr = new THREE.MeshBasicMaterial({ map: artTex('xray', 768, 320, (g, W, H) => { g.fillStyle = '#cfe6e4'; g.fillRect(0, 0, W, H); for (const x of [16, 268, 520]) { g.fillStyle = '#0b1517'; g.fillRect(x, 14, 232, 292); } g.strokeStyle = 'rgba(190,220,220,.65)'; for (const x of [132, 384]) { g.lineWidth = 9; g.beginPath(); g.moveTo(x, 30); g.lineTo(x, 290); g.stroke(); g.lineWidth = 5; for (let i = 0; i < 8; i++) for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x, 70 + i * 24, 74 - i * 2, 22, 0, s > 0 ? -1.4 : 1.7, s > 0 ? 1.2 : 4.5); g.stroke(); } } scribble(g, 636, 300, 280, 31, 'rgba(210,240,240,.5)'); }) }); this.xr.color.setScalar(.75); b.plane(this.xr, -7.2, 1.62, -30.6, 1.6, .67, Math.PI / 2); b.accent(-6.4, 1.6, -30.6, 0xbfe4e2, 3.2, 6); b.litter(-7, -35.5, -2.4, -29, 24);
     },
     start() {
-      G.obj('Koridorda ilerle ve hastaneyi araştır.'); SND.ambient(.5); G.stalk = [[0, -26], [0, -38], [0, -14], [0, -4], [0, -20]]; G.stalkT = 70;
+      trace(G.level.b,-1.825,-4.8,1);
+      trace(G.level.b,1.825,-18.3,-1);
+      G.obj('Koridorda ilerle ve hastaneyi araştır.'); SND.ambient(.5); G.stalk = [[0, -26], [0, -38], [0, -14], [0, -4], [0, -20]]; G.stalkT = 15; this.watch=0;this.fin=0;
       after(1.2, () => { say('Arda', 'Selam arkadaşlar. Bugün çok uzun zamandır kapalı olan eski bir hastanedeyiz.', 4.6); say('Arda', 'Burada geceleri garip sesler duyulduğu söyleniyor. Bakalım gerçekten bir şey var mı?', 5); G.note(G.touch ? 'Kamera düğmesiyle kayda al' : 'C: kamerayı kaldır, F: fener', 6); });
       battery(4.1, .76, -4.0); battery(-5.6, .92, -35.2); battery(5.9, .92, -34.5); sheetDoc('nobet', -6.35, .77, -23.6); sheetDoc('doktor', -6.55, .77, -33.3); sheetDoc('cizim', -5.55, .03, -9.0, { w: .42, h: .3, map: artTex('cizimT', 512, 352, (g, W, H) => { g.scale(W / 900, H / 620); ART.cizim(g, 900, 620); }), r: 2.4, after: () => say('Arda', 'Deniz... Bu ismi neden biliyorum?', 3.5) });
       zone(-2, 2, -13, -8.5, () => { SND.creak(.3, .3); after(1.1, () => SND.slam(.5, .4)); after(1.6, () => { say('Arda', 'Duydunuz mu? İleride bir kapı kapandı.', 3); G.obj('Kapı sesinin geldiği yere bak. Arşiv ileride, sağda.'); }); });
+      const wardDoor = door('hemsire');
+      wardDoor.onOpen = () => {
+        if (G.items.arsiv||G.chasing) return;
+        wardDoor.onOpen=null;SND.pursuer(4,-.55,false,'tile');
+        G.apparition(-2.38,-20.5,0,{
+          delay:.48,window:1.7,duration:.32,cry:'shriek',volume:.4,pan:-.23,
+          allowed:()=>wardDoor.want && !G.items.arsiv,
+          depart:()=>{
+            if(Math.abs(G.pos.x+1.95)>.55){wardDoor.want=0;SND.slam(.55,-.46)}
+          }
+        });
+      };
       const arch = door('arsiv'); arch.onLocked = () => { say('Arda', 'Arşiv kilitli. Anahtarı personelden birinde olmalı.', 3.2); G.obj('Arşivin anahtarını bul. Hemşire odasına bak.'); };
       const k = new THREE.Group(), km = MATS.get('chrome'); const kr = new THREE.Mesh(new THREE.TorusGeometry(.022, .004, 8, 20), km), ks = new THREE.Mesh(new THREE.BoxGeometry(.01, .075, .006), km), kt = new THREE.Mesh(new THREE.BoxGeometry(.026, .012, .006), km); ks.position.y = -.058; kt.position.set(.012, -.085, 0); const tag = new THREE.Mesh(new THREE.BoxGeometry(.03, .05, .006), MATS.get('red')); tag.position.set(-.025, -.045, .004); k.add(kr, ks, kt, tag); k.scale.setScalar(1.5); k.position.set(-7.21, 1.45, -22.8); k.rotation.y = Math.PI / 2; G.level.b.root.add(k);
       G.act({ pos: V3(-7.1, 1.42, -22.8), label: 'Arşiv anahtarını al', once: 1, fn: () => { k.visible = false; SND.key(); G.items.arsiv = 1; G.note('Arşiv anahtarı alındı'); G.obj('Arşive git.'); G.disturb = .6; SND.flick(); for (const l of this.L) l.k = .15; after(.9, () => { SND.slam(.9); G.ent.show(0, -18.6); G.ent.mode = 'walk'; }); after(2.4, () => { G.disturb = 0; for (const l of this.L) l.k = 1; G.ent.hide(); say('Arda', 'Koridordan biri geçti. Yemin ederim biri geçti.', 3.2); }); } });
       this.up = dt => { if (G.ent.mode === 'walk') { E3.ent.position.z -= dt * 1.9; E3.ent.rotation.y = Math.PI; } if (Math.random() < dt * .07) SND.drip(); if (Math.random() < dt * .025) SND.distant(); };
       const fm = new THREE.Mesh(new THREE.BoxGeometry(.27, .025, .36), new THREE.MeshStandardMaterial({ roughness: .85, map: artTex('folder', 512, 680, (g, W, H) => { g.fillStyle = '#a58a55'; g.fillRect(0, 0, W, H); for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(50,30,8,${Math.random() * .09})`; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, Math.random() * 40, 0, 7); g.fill(); } g.fillStyle = '#d3cbb0'; g.fillRect(56, 210, 400, 210); g.fillStyle = '#1b160e'; g.textAlign = 'center'; g.font = '700 50px "Courier Prime",monospace'; g.fillText('ARDA YILMAZ', W / 2, 290); g.font = '700 42px "Courier Prime",monospace'; g.fillText('HASTA NO: 047', W / 2, 360); }) })); fm.position.set(5.3, .775, -16.1); fm.rotation.y = Math.PI / 2 + Math.PI + .12; fm.castShadow = true; G.level.b.root.add(fm);
       G.act({ pos: V3(5.3, .8, -16.1), label: 'Dosyayı incele', once: 1, fn: async () => {
-        await G.doc('dosya'); say('Arda', 'Bir dakika... Benim ismim burada ne arıyor?', 3.8); await G.wait(3.6);
+        await G.doc('dosya'); G.stalk=null;G.ent.hide();
+        say('Arda', 'Bir dakika... Benim ismim burada ne arıyor?', 3.8);
+        await G.wait(2.7);SND.creak(.32,.21);
+        G.apparition(5.82,-16.14,-.29,{delay:.13,window:.82,duration:.31,cry:'rage',volume:.48});
+        await G.wait(1.29);
         const c = await G.choice('Dosyayla ne yapacaksın?', ['Dosyayı yanına al', 'Yerinde bırak']); G.flags.dosya = c === 0; if (c === 0) { fm.visible = false; say('Arda', 'Bunu burada bırakmam. İçinde benim adım var.', 3); } else say('Arda', 'Dokunmamalıyım. Bazı şeyler yerinde kalsın.', 3);
         G.phase = 'son'; G.obj('Koridora çık. Dipte biri var.'); G.stalk = null; for (const l of this.L.slice(0, 5)) l.k = 0; SND.flick(); G.ent.show(0, -41.4); G.ent.mode = 'stand'; this.fin = 0;
         G.anom({ id: 'siluet', name: 'Koridorun sonundaki siluet', pos: () => G.ent.head(), dist: 32, onDone: () => this.fin = 9 });
       } });
       zone(-1.8, 1.8, -44, 2, () => { SND.whisper(); say('Arda', 'Hey! Kim var orada?', 2.4); this.watch = 1; }, () => G.phase === 'son');
-      const up = this.up; this.up = dt => { up(dt); if (this.watch) { const h = G.ent.head(), a = G.ang(h); if (a < .35 && G.sees(h)) this.fin += dt; const d = Math.abs(h.z - G.pos.z); if (this.fin > 5.5 || d < 9) { this.watch = 0; SND.sting(.6); G.glitch(1, 1.4); G.ent.hide(); G.disturb = 1; for (const l of this.L) l.k = 0; G.level.b.accents[0].on = .1; after(.8, () => say('Arda', 'Kayboldu. Gözümün önünde... Kamera, hayır, şimdi olmaz.', 3)); after(3.4, () => { SND.stat(.8, .4); G.glitch(1.5, 1); }); after(4.4, () => G.next('okul')); } } };
+      const up=this.up;
+      const charge=()=>{
+        G.phase='isik';this.watch=0;G.cam=false;G.stam=1;G.tired=false;
+        G.bat=Math.max(.23,G.bat);
+        G.ent.chase(3.85);SND.scream(.37,0,'wail');SND.tension(.93);
+        G.obj('Feneri yüzüne tut veya girişe koş!');
+        G.note('Işığı yüzünde tut. Giriş arkanda.',3.5);
+        G.check=()=>{
+          G.pos.set(0,0,-17);G.yaw=0;G.pitch=0;G.lag=null;G.light=true;
+          G.ent.show(0,-34);charge();
+        };
+      };
+      this.repel=light=>{
+        if(G.phase!=='isik')return;
+        G.phase='bitti';G.ent.vanish();G.disturb=1;G.check=null;
+        G.obj('Kayıt kesiliyor…');SND.tension(0);
+        G.anoms=G.anoms.filter(a=>a.id!=='siluet');
+        for(const lamp of this.L)lamp.k=0;
+        say('Arda',light?'Işık! Işıktan kaçıyor!':'Kayboldu. Gözümün önünde... Kamera, hayır, şimdi olmaz.',light?2.5:3.2);
+        after(3.55,()=>{SND.blackout();G.glitch(.55,.45)});
+        after(4.05,()=>G.next('okul'));
+      };
+      this.up=dt=>{
+        up(dt);
+        if(this.watch){
+          const h=G.ent.head();
+          if(G.ang(h)<.35&&G.sees(h))this.fin+=dt;
+          if(this.fin>2.4||(Math.abs(h.z-G.pos.z)<13&&G.sees(h)))charge();
+        }
+        if(G.phase==='isik'&&!G.dying && G.pos.z>-.5)this.repel(false);
+      };
       G.anom({ id: 'cizgi', name: 'Kendi kendine uzayan çizim', pos: V3(-5.2, 1.5, -12.2), dist: 8 }); G.anom({ id: 'rontgen', name: 'Filmdeki yabancı gövde', pos: V3(-7.1, 1.6, -30.1), dist: 7 });
       G.nvText('BENİ UNUTTUN', 1.83, 1.55, -11.6, 1.7, -Math.PI / 2, 'elyazi', 'Yalnızca kamerada görünen yazı'); 
     }, update(dt) { this.up && this.up(dt); }
@@ -126,23 +202,35 @@ const LEVELS = {
       this.exit = b.text('SIRADAKİ DURAK: EV.', 0, 1.62, 1.86, 1.72, .62, Math.PI, { px: 1024, color: '#c41a10', font: 'Caveat', size: 170, m: { roughness: 1, emissive: 0x3a0402 } }); this.exit.visible = false;
     },
     start() {
-      SND.ambient(.55); G.obj('Okulu araştır. Tahtasında yazı beliren sınıfı bul.'); G.stalk = [[0, -24], [0, -36], [0, -12], [0, -3]]; G.stalkT = 80; this.up = null; const L = this.L;
+      trace(G.level.b,-1.975,-6.8,1);
+      SND.ambient(.55); G.obj('Okulu araştır. Tahtasında yazı beliren sınıfı bul.'); G.stalk = [[0, -24], [0, -36], [0, -12], [0, -3]]; G.stalkT = 14; this.up = null; const L = this.L;
       after(1, () => { say('Arda', 'İkinci konumdayız. Karaağaç İlkokulu. Yıllardır kimsenin girmediği söyleniyor.', 4.6); say('Arda', 'Ama ben bu koridoru tanıyorum. Sanki daha önce koşmuşum burada.', 4.2); });
       battery(-5.5, .76, -10.3); battery(4.6, .605, -18.35); battery(-3.4, .76, -31.2); sheetDoc('sinif', -5.45, .77, -9.4); sheetDoc('gazete', 5.9, .73, -9.4, { r: 2.2 }); 
-      const a = door('3b'); a.onLocked = () => { say('Arda', '3-B. Kilitli. İçeride tebeşir sesi var.', 3); SND.whisper(-.6); G.obj("3-B'nin anahtarını bul. Müdür odasındaki kayıtlara bak."); };
+      const a = door('3b'); a.onLocked = () => { say('Arda', '3-B. Kilitli. İçeride tebeşir sesi var.', 3); SND.sample('chalk',.47,-.69,.91,.72,4100); G.obj("3-B'nin anahtarını bul. Müdür odasındaki kayıtlara bak."); };
       zone(-2, 2, -20, -15.2, () => { SND.laugh(); say('Arda', 'Çocuk gülüşü mü o?', 2.4); after(1.6, () => { const d = door('depo'); d.want = .45; SND.creak(.3, .5); }); });
       zone(-7, -2.3, -13, -6.3, () => { SND.bell(); after(1.4, () => say('Arda', 'Zil... Elektrik yokken zil çaldı.', 2.8)); });
-      G.act({ pos: V3(1.6, 1.3, -16.8), label: '048 numaralı dolabı aç', r: 1.8, when: () => !G.items.k3b, fn: async () => { if (await G.combo('047')) { SND.creak(.3); SND.key(); G.items.k3b = 1; say('Arda', 'Açıldı. Benim numaram, bir başkasının kilidi.', 3.4); await G.wait(1.5); await G.doc('defter'); G.note('3-B anahtarı alındı'); G.obj('3-B sınıfına gir.'); G.ent.show(0, -37); SND.sting(.4); for (const l of L) l.k = .3; after(1.6, () => { G.ent.vanish(); for (const l of L) l.k = 1; }); } else { SND.locked(); say('Arda', 'Olmadı. Doğru numara kayıtlarda olmalı.', 2.6); } } });
-      zone(-9.5, -2.3, -32.3, -22.5, () => { G.stalk = null; say('Arda', 'Tahtaya bakın. Bunu kayda almalıyım.', 3.2); G.obj('Kamerayı kaldır ve tahtadaki yazıyı kaydet.'); });
+      G.act({ pos: V3(1.6, 1.3, -16.8), label: '048 numaralı dolabı aç', r: 1.8, when: () => !G.items.k3b, fn: async () => { const result = await G.combo('047'); if (result === null) return; if (result) { SND.creak(.3); SND.key(); G.items.k3b = 1; say('Arda', 'Açıldı. Benim numaram, bir başkasının kilidi.', 3.4); await G.wait(.75); await G.doc('defter'); G.note('3-B anahtarı alındı'); G.obj('3-B sınıfına gir.'); const storage=door('depo');storage.want=1;
+        SND.slam(.57,.82);G.note('Depo kapısı açıldı. 3-B solda.',3);
+        for(const l of L)l.k=.42;
+        after(.8,()=>{
+          if(G.phase||G.chasing)return;
+          G.scare(2.52,-21,0,t=>{
+            const f=Math.min(1,t/.42),p=E3.ent.position;
+            p.set(2.52-3.25*f,0,-21-1.4*f*f);E3.ent.rotation.y=-1.57-.91*f;
+            if(t>=.42)G.ent.vanish(true);
+          });
+        });
+        after(1.36,()=>{if(!G.chasing)for(const l of L)l.k=1;}); } else { SND.locked(); say('Arda', 'Olmadı. Doğru numara kayıtlarda olmalı.', 2.6); } } });
+      zone(-9.5, -2.3, -32.3, -22.5, () => { G.stalk = null; G.ent.hide(); SND.sample('chalk',.54,-.18,1.08,.33);say('Arda', 'Tahtaya bakın. Bunu kayda almalıyım.', 3.2); G.obj('Kamerayı kaldır ve tahtadaki yazıyı kaydet.'); });
       G.anom({ id: 'tahta', name: 'Tahtadaki uyarı', pos: V3(-6, 1.6, -32.1), dist: 9.5, onDone: () => { say('Arda', '“Arda\'yı buraya göndermeyin.” Kim yazdı bunu? Kime yazdı?', 4); G.phase = 'tahta'; G.obj('Koridora çık.'); SND.stat(.3, .15); } });
       zone(-1.85, 1.95, -40, -20, async () => {
         G.freeze = true; SND.stat(.9, .2); G.disturb = .35; await G.wait(1); say('Gizemli Ses', 'Arda... Sen neden geri geldin?', 4.2, 1); await G.wait(4);
         const o = ['“Kim var orada?!”', 'Sessiz kal']; if (G.docs.includes('defter')) o.push('“Deniz... Sen misin?”'); const c = await G.choice('Hoparlördeki sese ne diyeceksin?', o); G.flags.deniz = c === 2;
-        if (c === 2) { say('Arda', 'Deniz... Sen misin?', 2.4); await G.wait(2.4); say('Gizemli Ses', 'Beni hâlâ aramadın. Koş, o seni duydu.', 3.6, 1); await G.wait(3.2); } else if (c === 0) { say('Arda', 'Kim var orada?!', 2); await G.wait(1.7); } else await G.wait(1.4);
+        if (c === 2) { say('Arda', 'Deniz... Sen misin?', 2.4); await G.wait(2.4); say('Gizemli Ses', 'Beni hâlâ aramadın. Koş, o seni duydu.', 4.15, 1); await G.wait(4.1); } else if (c === 0) { say('Arda', 'Kim var orada?!', 2); await G.wait(1.7); } else await G.wait(1.4);
         for (const d of G.level.b.doors) { d.want = 0; d.speed = 9; d.jam = 1; } SND.slam(1); after(.06, () => SND.slam(1, -.6)); after(.12, () => SND.slam(.9, .6)); G.glitch(.7, .5); G.disturb = 0; G.shake = .5; await G.wait(.9); G.freeze = false; this.chase();
       }, () => G.phase === 'tahta');
-      this.chase = () => { G.phase = 'kac'; say('Arda', 'Koş!', 1.6); G.obj('Çıkış kapısına koş!'); G.stam = 1; G.tired = false; G.pos.z = Math.max(G.pos.z, -30.5); G.ent.show(0, -36.6); G.ent.chase(4.6); SND.scream(); SND.tension(1); G.check = () => { G.pos.set(0, 0, -29.4); G.yaw = 0; G.yaw = Math.PI; for (const l of L) l.k = 1; this.chase(); }; this.exit.visible = true; this.up = () => { for (const l of L) if (l.pos.z < E3.ent.position.z + 2 && l.k) { l.k = 0; SND.flick(); } if (!this.saw && G.pos.z > -5) { this.saw = 1; say('Arda', 'Kapıda yazı var... “Sıradaki durak: ev.”', 3); } }; };
-      this.saw = 0; G.act({ pos: V3(0, 1.4, 1.9), label: 'Kapıyı aç ve kaç', r: 2.4, when: () => G.phase === 'kac', once: 1, fn: () => { G.ent.hide(); this.up = null; SND.slam(1); SND.tension(0); G.next('ev'); } });
+      this.chase = () => { G.phase = 'kac'; door('giris').jam=1; this.saw=0; say('Arda', 'Koş!', 1.6); G.obj('Çıkışa koş! Fener onu yavaşlatır.');G.yaw=Math.PI;G.pitch=0;G.lag=null; G.stam = 1; G.tired = false; G.pos.z = Math.max(G.pos.z, -30.5); G.ent.show(0, -36.6); G.ent.chase(4.22); SND.scream(.45,0,'wail'); SND.tension(1); G.check = () => { G.pos.set(0, 0, -29.4); G.yaw = 0; G.yaw = Math.PI; for (const l of L) l.k = 1; this.chase(); }; this.exit.visible = true; this.up = () => { for (const l of L) if (l.pos.z < E3.ent.position.z + 2 && l.k) { l.k = 0; SND.flick(); } if (!this.saw && G.pos.z > -9) { this.saw = 1; say('Arda','Kapı! Hadi, açıl!',2.5); } }; };
+      this.saw = 0; G.act({ pos: V3(0, 1.6, 1.82), nearby: 1.55, label: 'Kapıyı aç ve kaç', r: 2.4, when: () => G.phase === 'kac', once: 1, fn: () => { G.ent.hide(); this.up = null; SND.slam(1); SND.tension(0); G.next('ev'); } });
       G.anom({ id: 'karalama', name: 'Depodaki karalama', pos: V3(6.4, 1.4, -19.3), dist: 6 }); G.nvText('SAYMAYI BİTİRMEDİN', -4.6, 1.5, -13.28, 1.9, 0, 'saymak', 'Müdür odasındaki görünmez yazı'); G.nvKid(7.6, -10.6, 'cocuk', 'Sınıfta duran çocuk', .6);
     }, update(dt) { this.up && this.up(dt); if (Math.random() < dt * .03) SND.distant(); }
   },
@@ -180,26 +268,33 @@ const LEVELS = {
       b.at(4.6, 3, -15.0, 0, b => { b.at(-.46, 0, 0, 0, P.bed); b.at(.46, 0, 0, 0, P.bed); }); b.at(2, 3, -15.6, 0, b => P.cabinet(b, 'darkwood', 1, .8)); b.at(6.2, 3, -10.9, -Math.PI / 2, b => P.shelf(b, 1.2, 'darkwood')); b.at(3.2, 3, -10.4, Math.PI, b => P.cabinet(b, 'darkwood', 1.5, .85)); b.at(0, 3, 0, 0, b => b.litter(1.7, -15.6, 6.3, -10.6, 24));
     },
     start() {
+      trace(G.level.b,1.175,-.72,-1);
       SND.ambient(.6); G.obj('Evi araştır. Salondaki fotoğraflara bak.'); this.tvScr.material = E3.mTv; E3.mTv.uniforms.on.value = 0; this.tvOn = false; this.up = null; const L = this.L, tvA = this.tvA; tvA.int = 0; G.stalk = [[0, -4], [-4, -3], [4, 0], [0, 1]]; G.stalkT = 60;
       after(1, () => { say('Arda', 'Son konum. Çınar Sokak, 47. Yıllardır kimse yaşamıyormuş.', 4); say('Arda', 'Kırk yedi. Yine o numara.', 2.6); });
       battery(-2.2, .85, 1.0); battery(3.2, .9, -4.75); battery(3.4, 3.85, -10.45); sheetDoc('anne', 2.5, .925, 1.0, { rot: .2 }); sheetDoc('kaset', 2.0, 3.815, -15.6, { w: .24, h: .17, label: 'Kaset kutusuna bak', map: artTex('kst', 384, 272, (g, W, H) => { g.fillStyle = '#181614'; g.fillRect(0, 0, W, H); g.fillStyle = '#cfc6a8'; g.fillRect(22, 20, W - 44, 100); g.fillStyle = '#7a1d14'; g.font = '600 50px Caveat'; g.fillText('17 Ekim 2004', 50, 86); g.fillStyle = '#080706'; for (const x of [110, 274]) { g.beginPath(); g.arc(x, 196, 40, 0, 7); g.fill(); } }) });
       const o = door('oda'); o.onLocked = () => { SND.whisper(-.4); say('Arda', 'Kilitli değil. Biri içeriden tutuyor.', 3); G.obj('Salondaki fotoğrafları incele.'); };
-      const seen = async () => { if (G.phase) return; G.phase = 'foto'; G.stalk = null; G.freeze = true; SND.sting(.35); say('Arda', 'Bu... Bu nasıl mümkün olabilir?', 3.4); await G.wait(3); say('Arda', 'Fotoğraftaki çocuk benim.', 2.6); await G.wait(3); G.freeze = false; SND.slam(.5, .3); await G.wait(1.2); say('Gizemli Ses', 'Sonunda eve döndün Arda.', 4, 1); G.glitch(.4, .5); for (const l of L) l.k = .5; G.items.oda = 1; o.lock = null; await G.wait(2.5); o.want = .35; SND.creak(.3); G.obj('Sesin geldiği üst kata çık.'); };
+      const seen = async () => { if (G.phase) return; G.phase = 'foto'; G.stalk = null; G.ent.hide(); G.freeze = true; SND.sting(.35); say('Arda', 'Bu... Bu nasıl mümkün olabilir?', 3.4); await G.wait(3); say('Arda', 'Fotoğraftaki çocuk benim.', 2.6); await G.wait(2.75); G.freeze=false; SND.pursuer(3,.6,false,'wood');
+        G.apparition(-3.65,1.46,0,{duration:.26,window:1.6,volume:.31});
+        await G.wait(.38); say('Gizemli Ses', 'Sonunda eve döndün Arda.', 4, 1); G.glitch(.4, .5); for (const l of L) l.k = .5; G.items.oda = 1; SND.unlock(); o.lock = null; await G.wait(2.5); o.want = .35; SND.creak(.3); G.obj('Sesin geldiği üst kata çık.'); };
       G.act({ pos: V3(-4.6, 1.62, 1.25), label: 'Fotoğrafa yaklaş', r: 2.3, when: () => !G.phase, fn: seen }); G.anom({ id: 'foto', name: 'Fotoğraftaki çocuk', pos: V3(-4.6, 1.62, 1.25), dist: 5, onDone: seen });
       zone(-1.2, 1.2, -9.4, -6, () => { SND.creak(.25, -.3); SND.whisper(.5); for (const l of L.slice(0, 3)) l.k = 0; SND.flick(); }, () => G.phase === 'foto');
-      zone(-6.8, -1.6, -16.8, -10.2, async () => { if (this.tvOn) return; this.tvOn = true; const u = E3.mTv.uniforms; u.on.value = 1; u.s.value = 1; tvA.int = 5; SND.stat(1.2, .35); G.obj('Televizyona bak.'); await G.wait(1.8); say('Arda', 'Televizyon kendi kendine açıldı.', 2.6); for (let i = 0; i < 20; i++) { u.s.value = 1 - i / 20; await G.wait(.05); } u.s.value = .06; await G.wait(1.6); say('Arda', 'Bu hastane. Bu benim, içeri ilk girdiğim an.', 3.6); await G.wait(4.2); SND.sting(.45); say('Arda', 'Arkamda... Başından beri arkamdaymış.', 3.8); await G.wait(3.6); G.phase = 'tv'; G.obj('Masadaki eski günlüğü oku.'); }, () => G.phase === 'foto');
+      zone(-6.8, -1.6, -16.8, -10.2, async () => { if (this.tvOn) return; this.tvOn = true; const u = E3.mTv.uniforms; u.on.value = 1; u.s.value = 1; tvA.int = 5; SND.stat(1.2, .35); G.obj('Televizyona bak.'); await G.wait(1.8); say('Arda', 'Televizyon kendi kendine açıldı.', 2.6); for (let i = 0; i < 20; i++) { u.s.value = 1 - i / 20; await G.wait(.05); } u.s.value = .06; await G.wait(1.6); say('Arda', 'Bu hastane. Bu benim, içeri ilk girdiğim an.', 3.6); await G.wait(3.68);
+        say('Arda','Arkamda... Başından beri arkamdaymış.',3.8);
+        G.obj('Arkana bak.');SND.pursuer(3,-.56,false,'wood');
+        G.apparition(-3.18,-11.2,3,{duration:.33,window:3.94,cry:'shriek',volume:.4});
+        await G.wait(4.3); G.phase = 'tv'; G.obj('Masadaki eski günlüğü oku.'); }, () => G.phase === 'foto');
       this.up = dt => { const T = E3.tvs; if (this.tvOn && T) T.tick(dt); if (this.tvOn) tvA.on = .7 + Math.random() * .3; if (Math.random() < dt * .03) SND.distant(); };
       G.anom({ id: 'tv', name: 'Televizyondaki takipçi', pos: V3(-4.66, 3.8, -16.35), dist: 6, when: () => this.tvOn });
       const bk = new THREE.Mesh(new THREE.BoxGeometry(.2, .035, .28), MATS.get('leather')); bk.position.set(-2.35, 3.78, -16.35); bk.rotation.y = .25; bk.castShadow = true; G.level.b.root.add(bk); const pg = new THREE.Mesh(new THREE.BoxGeometry(.19, .026, .272), MATS.get('paper')); pg.position.set(-2.345, 3.778, -16.346); pg.rotation.y = .25; G.level.b.root.add(pg);
       G.act({ pos: V3(-2.35, 3.8, -16.35), label: 'Günlüğü aç', once: 1, when: () => G.phase === 'tv', fn: () => this.final() }); G.nvText('ARKANA BAK', 0, 4.5, -15.88, 1.5, 0, 'arkana', 'Sahanlıktaki görünmez yazı'); G.nvKid(5.9, -.2, 'mutfak', 'Mutfakta bekleyen çocuk', -2.2);
     },
     async final() {
-      const L = this.L; await G.doc('gunluk'); G.phase = 'final'; G.check = null; G.freeze = true; G.obj(''); SND.slam(.7); for (const l of L) l.k = 0; this.tvOn = false; E3.mTv.uniforms.on.value = 0; this.tvA.int = 0; for (const a of G.level.b.accents) a.on = .12; G.light = false; G.cam = false; await G.wait(1.2); say('Arda', 'Işıklar gitti. Fener de çalışmıyor.', 3); await G.wait(3.6);
+      const L = this.L; G.ent.hide(); await G.doc('gunluk'); G.phase = 'final'; G.check = null; G.freeze = true; G.obj(''); SND.slam(.7); for (const l of L) l.k = 0; this.tvOn = false; E3.mTv.uniforms.on.value = 0; this.tvA.int = 0; for (const a of G.level.b.accents) a.on = .12; G.light = false; G.cam = false; await G.wait(1.2); say('Arda', 'Işıklar gitti. Fener de çalışmıyor.', 3); await G.wait(3.6);
       SND.beep(); await G.wait(.3); SND.beep(2300); say('Arda', 'Kamera... kendi kendine açıldı.', 2.8); const yaw = G.yaw; G.selfie = 1; G.cam = true; G.entNv = false; const back = V3(Math.sin(yaw), 0, Math.cos(yaw)); const place = d => { let q = d; while (q > 1.1) { const o = V3(G.pos.x, G.pos.y + 1, G.pos.z); if (G.ray(o, back, q + .5) > q + .4) break; q -= .2; } G.ent.show(G.pos.x + back.x * q, G.pos.z + back.z * q, G.pos.y); }; await G.wait(3.4);
       place(4.2); SND.sting(.5); G.glitch(.4, .4); await G.wait(2.2); say('Arda', 'Arkadaşlar... Sanırım yalnız değilim.', 4); SND.tension(.8); await G.wait(3); place(2.7); G.glitch(.5, .3); SND.whisper(); await G.wait(1.8); place(1.7); G.glitch(.7, .3); SND.stat(.3, .2); await G.wait(1.2);
       const m = MEM(), o = ['Kayda devam et', 'Kamerayı kapat']; if (m >= 3) o.push("Deniz'in adını söyle"); const c = await G.choice(m >= 3 ? 'Tam arkanda duruyor. Üç anıyı da hatırlıyorsun.' : 'Tam arkanda duruyor. Ne yapacaksın?', o);
-      if (c === 0) { place(1.0); say('Arda', 'Kayıttayız. Hâlâ kayıttayız.', 2.4); await G.wait(2); SND.scream(); G.glitch(3, 2.2); await G.wait(1.8); return G.finish('kayit'); }
-      if (c === 1) { G.cam = false; G.selfie = 0; SND.beep(900); say('Arda', 'Kimse izlemiyorsa... sen de yoksun.', 3); await G.wait(3.4); if (G.flags.dosya) { G.ent.hide(); return G.finish('karanlik'); } SND.heart(1, 9); await G.wait(1.5); SND.scream(); G.glitch(3, 1.4); await G.wait(1.2); return G.finish('hasta'); }
+      if (c === 0) { place(1.0); say('Arda', 'Kayıttayız. Hâlâ kayıttayız.', 2.4); await G.wait(2); place(.85); SND.rush(.48); SND.scream(); G.glitch(.4,.16); await G.wait(.32); G.ent.hide(); return G.finish('kayit'); }
+      if (c === 1) { G.cam = false; G.selfie = 0; SND.beep(900); say('Arda', 'Kimse izlemiyorsa... sen de yoksun.', 3); await G.wait(3.4); if (G.flags.dosya) { G.ent.hide(); return G.finish('karanlik'); } SND.heart(1, 9); await G.wait(1.5); SND.rush(.51); SND.scream(); G.glitch(.6,.22); await G.wait(.31); G.ent.hide(); return G.finish('hasta'); }
       say('Arda', 'Deniz. Önüm, arkam, sağım, solum...', 3.6); await G.wait(3.6); G.glitch(.6, .6); say('Arda', 'Sobe. Seni buldum. Artık çıkabilirsin.', 3.8); await G.wait(3.6); SND.tension(0); G.ent.hide(); SND.whisper(); this.tvA.int = 8; this.tvA.color.set(0xffe3b0); this.tvA.on = 1; for (const l of L) { l.k = 1; l.on = 1; } await G.wait(1); say('Gizemli Ses', 'Geciktin Arda. Ama geldin.', 4, 1); await G.wait(4.6); G.finish('sobe');
     }, update(dt) { this.up && this.up(dt); }
   }

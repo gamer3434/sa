@@ -1,0 +1,282 @@
+'use strict';
+// Akış, arayüz, girişler
+{
+  const show = (i, v = true) => { $(i).hidden = !v; if (i === 'menu') syncMusic(); }, UI = ['doc', 'arch', 'choice', 'lock', 'pause', 'set', 'cred']; let tok = 0, resolveUI = null, prev = 'play';
+  const lockP = () => { if (G.touch || !document.body.requestPointerLock) return; try { const p = $('c').requestPointerLock(); p && p.catch && p.catch(() => { }); } catch (e) { } }, unlockP = () => { if (document.pointerLockElement) document.exitPointerLock(); };
+  let held = false; const enter = s => { G.state = s; SND.state(s); DIALOGUE.state(s); if (s !== 'play') { held = false; stopRun(); for (const pointerId of Object.keys(ptr)) upP({pointerId}); } G.keys = {}; G.mv = { x: 0, y: 0 }; if (s !== 'play') unlockP(); $('hud').hidden = ['menu', 'load', 'mail', 'end', 'off'].includes(s); $('touch').hidden = !(G.touch && s === 'play'); }, resume = () => { for (const u of UI) show(u, false); enter('play'); lockP(); };
+  // ---- Hikâye API ----
+  G.wait = s => { const k = tok; return new Promise(r => G.timers.push({ t: s, f: () => k === tok && r() })); }; G.after = (t, f) => G.timers.push({ t, f });
+  G.say = (who, text, dur = 3, kid) => { G.subs.push({ who, text, dur, kid }); }; G.obj = t => { $('obj').textContent = t; }; let nT = 0; G.note = (t, d = 3) => { $('note').textContent = t; $('note').classList.add('on'); nT = d; };
+  G.glitch = (a, d) => { G.glitchA = Math.max(G.glitchA, a); G.glitchT = d; }; G.act = a => G.acts.push(a); G.anom = a => { if (!G.ev.includes(a.id)) G.anoms.push({ p: 0, ...a }); };
+  G.nvText = (t, x, y, z, w, ry, id, name) => { const m = G.level.b.text(t, x, y, z, w, w * .28, ry, { px: 1024, color: '#fff', font: 'Caveat', size: 150, m: { emissive: 0xffffff, emissiveIntensity: .5 } }); m.visible = false; G.level.nv.push(m); G.anom({ id, name, pos: V3(x, y, z), dist: 7 }); };
+  G.nvKid = (x, z, id, name, ry) => { const s = p => { const u = SDF.un, c = SDF.cap; let d = u(c(p, [0, .5, 0], [0, .86, 0], .12, .10), c(p, [-.05, .5, 0], [-.07, .02, 0], .06, .04), .04); d = u(d, c(p, [.05, .5, 0], [.07, .02, 0], .06, .04), .04); d = u(d, c(p, [-.13, .86, 0], [-.18, .45, .03], .04, .03), .05); d = u(d, c(p, [.13, .86, 0], [.18, .45, .03], .04, .03), .05); return u(d, SDF.ell(p, [0, 1.10, .02], [.095, .12, .105]), .04); }; const m = new THREE.Mesh(SDF.mesh(s, [-.28, -.05, -.18], [.28, 1.28, .2], .02, 2), new THREE.MeshStandardMaterial({ color: 0x9aa39a, roughness: 1, emissive: 0x39443c })); for (const e of [-1, 1]) { const q = new THREE.Mesh(new THREE.SphereGeometry(.018, 10, 8), new THREE.MeshBasicMaterial({ color: 0 })); q.position.set(e * .036, 1.12, .108); m.add(q); } m.position.set(x, G.level.ground ? G.level.ground(x, z, 0) : 0, z); m.rotation.y = ry; m.visible = false; G.level.b.root.add(m); G.level.nv.push(m); G.anom({ id, name, pos: V3(x, m.position.y + .95, z), dist: 8, onDone() { G.level.nv = G.level.nv.filter(o => o !== m); m.visible = false; SND.laugh(); G.glitch(.7, .4); } }); };
+  const paint = id => { const d = DOCS[id], p = $('paper'); p.className = d.hand ? 'hand' : ''; p.innerHTML = d.h; if (d.art) { const c = $('art'); ART[d.art](c.getContext('2d'), c.width, c.height); } };
+  G.doc = id => new Promise(r => { const isNew = !G.docs.includes(id); if (isNew) G.docs.push(id); SND.paper(); enter('doc'); show('doc'); paint(id); $('paper').scrollTop = 0; $('paper').focus({preventScroll:true}); const k = tok; resolveUI = () => { resolveUI = null; show('doc', false); if (k !== tok) return; resume(); if (isNew) G.note(DOCS[id].mem ? `Anı bulundu ${MEM()}/3` : 'Belge kaydedildi'); r(); }; }); const closeDoc = () => { if (G.state === 'doc' && resolveUI) { SND.paper(true); resolveUI(); } else if (G.state === 'arch') { SND.paper(true); show('doc', false); show('arch'); $('docX').textContent = 'Kapat'; } };
+  $('docX').onclick = e => { e.stopPropagation(); closeDoc(); }; $('doc').onclick = e => { if (e.target.id === 'doc') closeDoc(); };
+  let pick = null; G.choice = (q, o) => new Promise(r => { const k = tok; enter('choice'); $('cq').textContent = q; const b = $('copts'); b.textContent = ''; pick = i => { if (i >= o.length || !pick) return; pick = null; SND.click(); show('choice', false); resume(); k === tok && r(i); }; o.forEach((t, i) => { const e = document.createElement('button'); e.textContent = (G.touch ? '' : i + 1 + '. ') + t; e.onclick = () => pick && pick(i); b.append(e); }); show('choice'); });
+  let dial = [0, 0, 0], lockR = null; const drawDial = () => { $('dials').innerHTML = dial.map((v, i) => `<div><button data-i="${i}" data-d="1" aria-label="Artır">▲</button><output>${v}</output><button data-i="${i}" data-d="9" aria-label="Azalt">▼</button></div>`).join(''); }; $('dials').onclick = e => { const b = e.target.closest('button'); if (!b) return; dial[b.dataset.i] = (dial[b.dataset.i] + +b.dataset.d) % 10; SND.dial(); b.parentNode.querySelector('output').textContent = dial[b.dataset.i]; }; G.combo = code => new Promise(r => { dial = [0, 0, 0]; SND.dial(); drawDial(); enter('lock'); show('lock'); lockR = v => { if (v) SND.unlock(); lockR = null; show('lock', false); resume(); r(v); }; $('lockGo').onclick = () => lockR && lockR(dial.join('') === code); $('lockX').onclick = () => { if (lockR) { SND.click(); lockR(null); } }; });
+  // ---- Bölüm yükleme ----
+  const tips = ['Işık Karalama\'yı uzaklaştırır. Fenerini üstünde tut.', 'Bazı yazılar yalnızca kameranın ekranında görünür.', 'Üç anıyı da bulan biri, finalde fazladan bir seçenek görür.', 'Pil azaldığında fener titrer. Yedek pili takmayı unutma.', 'Kamera açıkken koşamazsın.'];
+  const tick = () => new Promise(r => setTimeout(r, 20)), prog = (t, p) => { $('ltxt').textContent = t; $('lbar').firstElementChild.style.width = p * 100 + '%'; };
+  const saveState = ch => store.set('save', { ch, docs: G.docs, ev: G.ev, flags: G.flags, spare: G.spare, bat: G.bat, time: G.playTime });
+  function tvScene() { if (E3.tvs) return; const s = new THREE.Scene(); s.background = new THREE.Color(0); s.fog = new THREE.FogExp2(0x050a09, .07); const b = new Builder(); b.wall('z', 1.95, -18, 3, [{ c: -4, w: 1.1, type: 'door', dead: 1, transom: 1 }, { c: -10, w: 1.1, type: 'door', dead: 1, transom: 1 }]); b.wall('z', -1.95, -18, 3, [{ c: -7, w: 1.1, type: 'door', dead: 1, transom: 1 }]); b.wall('x', -18, -1.95, 1.95, [{ c: 0, w: 2.4, h: 2.5, sill: .1, type: 'window', glow: 'moonhi', bars: 5 }]); b.floor(-1.95, -18, 1.95, 3, 'floor'); b.ceil(-1.95, -18, 1.95, 3, 'plaster'); P.pipes(b, -1.15, 3, -18); b.lamp(0, 3, -6); b.lamp(0, 3, -13); b.flush(); s.add(b.root); s.add(new THREE.HemisphereLight(0x9fc0bb, 0x3a3226, .25)); for (const z of [-2, -6, -13]) { const l = new THREE.PointLight(0xfff0cc, z === -2 ? 3 : 7, 9, 1.6); l.position.set(0, 2.6, z); s.add(l); } const a = MODELS.arda(); s.add(a); const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: E3.hand.userData.glowTex, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true })); gl.scale.setScalar(.7); gl.position.set(-.12, 1.15, .42); a.add(gl); const e = MODELS.shadow(); s.add(e); const cam = new THREE.PerspectiveCamera(50, 4 / 3, .1, 40); let t = 0; E3.tvs = { scene: s, cam, tick(dt) { t += dt; const q = (t % 14) / 14, z = -8.5 + q * 6; a.position.set(.2 + Math.sin(t * 5) * .02, Math.abs(Math.sin(t * 5)) * .03, z); e.position.set(-.35, 0, z - 2.9 + q * 1.5); e.userData.tick(G.t,.53); e.visible = t > 3.2; cam.position.set(.1, 1.75, z + 3.6); cam.rotation.set(-.08, 0, Math.sin(t * .7) * .01); } }; E3.tvs.tick(0); }
+  async function load(ch, fresh) {
+    const my = ++tok; $('fade').style.transition=''; G.noise=0;G.dying=0; enter('load'); cur=null; el.sub.textContent=''; DIALOGUE.preload(ch); SND.chapter(ch); G.stalk = null; SND.ambient(0); SND.tension(0); for (const u of UI) show(u, false); show('load'); show('menu', false); show('mail', false); show('end', false); $('ltip').textContent = tips[Math.random() * tips.length | 0]; $('fade').style.opacity = 1; prog('Hazırlanıyor', .03); await tick(); MODELS.preload(); TEX.init(); await Promise.race([Promise.all(['600 20px Oswald', '600 20px Caveat', '700 20px "Courier Prime"', '20px VT323'].map(f => document.fonts.load(f, 'ĞİŞğış'))), new Promise(r => setTimeout(r, 2500))]).catch(() => { });
+    if (!E3.r) { prog('Kamera hazırlanıyor', .08); await tick(); E3.init(); } const def = LEVELS[ch], miss = def.need.filter(n => !TEX.has(n)); for (let i = 0; i < miss.length; i++) { prog('Mekân kuruluyor', .1 + .55 * i / miss.length); await tick(); TEX.get(miss[i]); } if (!E3.hand) { prog('Kamera hazırlanıyor', .68); await MODELS.preload(); E3.models(); }
+    if (G.level) { E3.scene.remove(G.level.b.root); G.level.b.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const l of G.level.b.lamps) l.bulb.dispose(); } prog('Işıklar kuruluyor', .75); await tick();
+    const L = G.level = def; L.b = new Builder(); L.b.rnd = 4711; L.nv = []; L.up = null; Object.assign(G, { acts: [], anoms: [], zones: [], timers: [], subs: [], items: {}, phase: '', check: null, freeze: false, disturb: 0, selfie: 0, entNv: false, cam: false, camT: 0, light: true, glitchA: 0, stam: 1, tired: false, chasing: false, stalkT: 40, eerie: 12 + Math.random() * 9, dread: 0, clock: L.clock, shake: 0, lag: null, fear: 0 }); G.vel.set(0, 0, 0); for (const p of E3.pool) p.userData.l = null; G.ent.hide(); L.build(L.b); L.b.flush(); E3.scene.add(L.b.root); if (ch === 'ev') tvScene(); G.pos.set(L.spawn[0], 0, L.spawn[1]); G.yaw = L.spawn[2]; G.pitch = -.05; if (G.bat < .35) G.bat = .35; if (G.spare < 1) G.spare = 1; $('place').textContent = L.place; G.chapter = ch; if (fresh !== 'menu') { saveState(ch); $('mCont').disabled = false; }
+    prog('Kayıt başlıyor', .9); await tick(); L.start(); if (my !== tok) return; const hold = G.timers; G.timers = []; E3.scene.updateMatrixWorld(true); const nv = L.nv; for (const o of nv) o.visible = true; E3.ent.visible = true; E3.r.compile(E3.scene, E3.cam); if (E3.tvs) E3.r.compile(E3.tvs.scene, E3.tvs.cam); for (const o of nv) o.visible = false; E3.ent.visible = false; G.player(.016); E3.lights(.016); G.camT = 1; E3.render(); G.camT = 0; E3.render(); prog('Kayıt başlıyor', 1); G.timers = hold;
+    show('load', false); $('card').innerHTML = `<h2>${L.card[0]}</h2><p>${L.card[1]}</p>`; $('card').classList.add('on'); enter('play'); SND.opening(); G.freeze = true; await new Promise(r => setTimeout(r, G.fast ? 50 : 1450)); if (my !== tok) return; $('card').classList.remove('on'); $('fade').style.opacity = 0; G.freeze = false; if (!G.touch && !document.pointerLockElement) G.note('Bakmak için ekrana tıkla', 4);
+  } G.load = load;
+  G.next = ch => { G.freeze = true; $('fade').style.opacity = 1; SND.ambient(0); setTimeout(() => load(ch), 850); };
+  G.caught = () => {
+    if(G.dying)return;
+    DIALOGUE.stop();G.subs.length=0;cur=null;el.sub.textContent='';
+    G.dying=1;G.freeze=true;G.cam=false;G.selfie=0;G.vel.set(0,0,0);
+    G.ent.mode='hold';G.ent.t=0;G.ent.lit=0;G.ent.script=null;
+    // Cut directly to the attacker, even if the player was running away.
+    const p=E3.ent.position;
+    G.yaw=Math.atan2(G.pos.x-p.x,G.pos.z-p.z);G.pitch=0;G.lag=null;G.camT=0;
+    E3.cam.rotation.set(0,G.yaw,0);E3.cam.updateMatrixWorld();
+    G.ent.tick(0);
+    SND.rush(.59);SND.sting(.41);SND.scream(.63,0,'rage');
+    if(!calm){G.shake=.21;G.glitch(.1,.08)}
+    const my = tok; G.after(.36,() => {
+      if (my !== tok) return;
+      G.ent.hide();
+      $('fade').style.transition='none'; $('fade').style.opacity=1; SND.blackout();
+      G.after(.82,() => { if (my !== tok) return; SND.recover(); G.dying = 0; $('fade').style.transition=''; G.fear = 0; G.vel.set(0, 0, 0); if (G.check) G.check(); else { G.pos.set(G.level.spawn[0], 0, G.level.spawn[1]); G.yaw = 0; G.stalkT = 60; G.bat = Math.max(.3, G.bat - .15); } G.freeze = false; $('fade').style.opacity = 0; G.say('Arda', 'Kayıt koptu... Hâlâ buradayım.', 2.4); }); }); };
+  G.finish = id => { $('fade').style.opacity = 1; SND.ambient(0); SND.tension(0); setTimeout(() => { tok++; G.ent.hide(); enter('end'); const f = store.get('ends', []); if (!f.includes(id)) f.push(id); store.set('ends', f); store.set('save', null); $('mCont').disabled = true; $('eName').textContent = ENDS[id][0]; $('eText').textContent = ENDS[id][1]; $('eStat').textContent = `Kaydedilen olay ${G.ev.length}/${ANOM_N}. Belgeler ${G.docs.length}/${Object.keys(DOCS).length}. Anılar ${MEM()}/3. Bulunan sonlar ${f.length}/4. Süre ${Math.max(1, Math.round(G.playTime / 60))} dk.`; show('end'); G.end = id; }, 1200); }; const ANOM_N = 12;
+  // ---- Döngü ----
+  let last = 0, acc = 0, fc = 0, curAct = null, cur = null, sT = 0; const el = { act: $('act'), sub: $('sub'), tc: $('tc'), bat: $('bat'), sp: $('spare'), tr: $('track'), ring: $('ring'), tn: $('trackn') }, set = (e, t) => { if (e._t !== t) { e._t = t; e.textContent = t; } };
+  const los2 = (a, b) => { const m = G.sees; return m(b); };
+  G.step = dt => {
+    G.t += dt; if (G.state === 'play') {
+      G.playTime += dt; G.clock += dt; for (const t of [...G.timers]) if ((t.t -= dt) <= 0) { G.timers.splice(G.timers.indexOf(t), 1); t.f(); if (G.state !== 'play') return; }
+      G.dread = Math.max(0, G.dread - dt);
+      if (!G.freeze && !G.chasing && G.ent.mode==='off' && !cur && G.phase !== 'final' && (G.eerie -= dt) <= 0) {
+        G.eerie = 23 + Math.random() * 28;
+        const dir = Math.random() < .5 ? -.87 : .87;
+        if (Math.random() < .5) {
+          SND.whisper(dir);
+          if (!calm) G.dread = 1;
+        } else {
+          SND.creak(.14, dir);
+          G.after(1.35, () => SND.slam(.19, -dir));
+        }
+      }
+      G.player(dt);
+      const meter = $('energy');
+      meter.hidden = G.stam >= .999 && !G.runHeld;
+      if (!meter.hidden) {
+        meter.firstElementChild.style.transform = 'scaleX(' + G.stam + ')';
+        meter.classList.toggle('low', !!G.tired);
+      } if (G.shake > 0) { G.shake -= dt; const k = Math.min(1, G.shake) * .03; E3.cam.rotation.x += (Math.random() - .5) * k; E3.cam.rotation.y += (Math.random() - .5) * k; E3.cam.updateMatrixWorld(); } G.level.update(dt); if (G.state !== 'play') return; G.ent.tick(dt);
+      for (const z of [...G.zones]) if (G.pos.x > z.x0 && G.pos.x < z.x1 && G.pos.z > z.z0 && G.pos.z < z.z1 && (!z.when || z.when())) { G.zones.splice(G.zones.indexOf(z), 1); z.fn(); if (G.state !== 'play') return; }
+      for (const d of G.level.b.doors) if (d.t !== d.want) { const s = Math.sign(d.want - d.t); d.t += s * dt * d.speed; if ((d.want - d.t) * s <= 0) d.t = d.want; const e = d.t * d.t * (3 - 2 * d.t); d.g.rotation.y = d.base + d.dir * 1.75 * e; d.solid.on = d.t < .4; }
+      const f = G.fwd(), o = E3.cam.position; let best = null, bs = 9; const test = (p, r, a) => { const v = p.clone().sub(o), l = v.length(); if (l > r) return;
+        // At the exit the player may be looking back at the pursuer.
+        if(a.nearby && l<a.nearby && G.sees(p)){best=a;bs=-1;return}
+        const an = f.angleTo(v); if (an > (a.sheet ? .55 : l > .9 ? .42 : .55)) return; const s = an + l * .1 - (a.sheet ? .07 : 0); if (s < bs && (!a.fn || G.sees(p))) { bs = s; best = a; } }; if (!G.freeze) { for (const a of G.acts) if (!a.when || a.when()) test(a.pos, a.r || 2.1, a); for (const d of G.level.b.doors) if (!d.jam) { const p = d.pos.clone(); test(p, 2.0, d); if (best !== d) { p.y += .5; test(p, 1.9, d); } } }  curAct = best; const lb = !best ? '' : best.fn ? best.label : best.dead ? best.label || 'Kapı sıkışmış' : best.lock && !G.items[best.lock] ? (best.label || 'Kapı') + ': kilitli' : best.want > .5 ? 'Kapıyı kapat' : (best.label ? best.label + ': aç' : 'Kapıyı aç'); if (el.act._t !== lb) { el.act._t = lb; el.act.textContent = lb; if (lb && !G.touch) el.act.prepend(Object.assign(document.createElement('b'), { textContent: 'E' })); } $('tE').classList.toggle('hot', !!best);
+      // kayıt
+      let an = null, ab = .30; if (G.camT > .8 && !G.selfie) for (const a of G.anoms) { if (a.when && !a.when()) continue; const p = typeof a.pos === 'function' ? a.pos() : a.pos, d = p.distanceTo(o); if (d > a.dist) continue; const g = G.ang(p); if (g < ab && G.sees(p)) { ab = g; an = a; } } for (const a of G.anoms) if (a !== an) a.p = Math.max(0, a.p - dt * .3); el.tr.hidden = !an; if (an) { const ob = an.p; an.p += dt / 2.2; if (Math.floor(ob * 5) !== Math.floor(an.p * 5)) SND.beep(1500 + an.p * 900); el.ring.style.strokeDasharray = `${an.p * 100} 100`; set(el.tn, 'Kaydediliyor'); if (an.p >= 1) { G.anoms.splice(G.anoms.indexOf(an), 1); G.ev.push(an.id); SND.beep(2600); G.note(`Olay kaydedildi: ${an.name}`, 4); an.onDone && an.onDone(); } }
+      if(!an && G.ent.lit>0 && ['chase','stalk'].includes(G.ent.mode)){
+        el.tr.hidden=false;
+        el.ring.style.strokeDasharray=Math.min(100,G.ent.lit*100/(G.chasing?.83:1.05))+' 100';
+        set(el.tn,'Işığı sabit tut');
+      }
+      const target = Math.max(G.prox || 0, G.chasing ? .85 : 0, G.phase === 'final' ? .8 : 0); G.fear += (target - G.fear) * (1 - Math.exp(-dt * 1.6)); SND.heart(G.fear, dt); SND.respond(dt);
+      // altyazı
+      if (!cur && G.subs.length) { cur = G.subs.shift(); sT = cur.dur; const g = cur.who === 'Gizemli Ses'; el.sub.className = g ? 'g' : ''; el.sub.innerHTML = '<b></b> <span></span>'; el.sub.firstChild.textContent = cur.who + ':'; const c = el.sub.firstChild.nextElementSibling; c.textContent = cur.text; c.className = g ? 'g' : ''; DIALOGUE.say(cur.text, g, cur.dur); } else if (cur && (sT -= dt) <= 0) { cur = null; el.sub.textContent = ''; }
+      if (nT > 0 && (nT -= dt) <= 0) $('note').classList.remove('on'); const s = G.clock | 0; set(el.tc, [s / 3600, s / 60 % 60, s % 60].map(v => String(v | 0).padStart(2, '0')).join(':')); const n = Math.ceil(G.bat * 5); if (el.bat._n !== n) { el.bat._n = n; [...el.bat.children].forEach((c, i) => c.className = i < n ? '' : 'o'); el.bat.classList.toggle('lo', n < 2); } set(el.sp, 'x' + G.spare); $('tC').classList.toggle('on', G.cam); $('tF').classList.toggle('on', G.light);
+    } if (G.glitchT > 0) G.glitchT -= dt; else G.glitchA = Math.max(0, G.glitchA - dt * 3); if (E3.r) E3.mTv.uniforms.t.value = G.t % 100;
+  };
+  // One actor in world space. Hiding, zooming and turning never move her with the camera.
+  G.scare=(x,z,y,action)=>{
+    if(G.state!=='play'||G.dying||G.chasing)return;
+    G.ent.show(x,z,y);
+    G.ent.mode='scene';G.ent.script=action;
+  };
+  // Wait offscreen for a clear sightline. The first visible frame owns the sound.
+  G.apparition=(x,z,y,{duration,window,delay=0,cry,volume,pan=0,allowed,depart})=>{
+    if(G.state!=='play'||G.dying||G.chasing)return;
+    let start,landing;
+    G.scare(x,z,y,t=>{
+      if(allowed&&!allowed())return G.ent.vanish(true);
+      if(start===undefined){
+        if(t>window)return G.ent.vanish(true);
+        if(t<delay)return;
+        const head=G.ent.head(), frame=head.clone().project(E3.cam);
+        if(frame.z<0||frame.z>1||Math.abs(frame.x)>.85||Math.abs(frame.y)>.94||!G.sees(head))return;
+        start=t;E3.ent.visible=true;
+        // Commit to a world-space landing point so the player can dodge.
+        const dx=x-G.pos.x,dz=z-G.pos.z,d=Math.hypot(dx,dz);
+        const stop=Math.min(d,calm?1.12:.79)/Math.max(d,.001);
+        landing=V3(G.pos.x+dx*stop,y+.095,G.pos.z+dz*stop);
+        SND.rush(volume*1.1,pan);
+        SND.sting(volume*.69);
+        SND.scream(volume,pan,cry||'rage');
+        if(!calm)G.shake=.12;
+      }
+      if(t-start>=duration){
+        G.ent.vanish(true);
+        if(depart)depart();
+        return;
+      }
+      const f=THREE.MathUtils.smootherstep((t-start)/duration,0,.77);
+      const p=E3.ent.position;
+      p.set(x,y,z).lerp(landing,f);
+      p.y+=(calm?.025:.118)*Math.sin(Math.PI*f);
+      G.ent.face();
+      return .15+.85*f;
+    });
+    E3.ent.visible=false;
+  };
+  const loop = now => { requestAnimationFrame(loop); const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (!E3.r || !G.level || ['menu', 'load', 'mail', 'end', 'off'].includes(G.state)) return; G.step(dt); if (G.state === 'load') return; E3.fr++; E3.lights(dt); E3.render();
+    if (G.opt.gfx === 'auto' && raw < .5) { acc += raw; if (++fc === 50) { const a = acc / 50; fc = acc = 0; const s = G.scale; if (a > .026) G.scale = Math.max(.5, s - .12); else if (a < .0172 && s < 1) G.scale = Math.min(1, s + .05); if (s !== G.scale && Math.abs(s - G.scale) > .001) E3.size(); } } }; requestAnimationFrame(loop);
+  // ---- Eylemler ----
+  const doAct = () => { const a = curAct; if (!a || G.state !== 'play' || G.freeze) return; if (a.fn) { if (a.when && !a.when()) return; if (a.once) { const i = G.acts.indexOf(a); if (i < 0) return; G.acts.splice(i, 1); } curAct = null; a.fn(); return; } if (a.dead) { SND.locked(); return; } if (a.lock && !G.items[a.lock]) { SND.locked(); a.onLocked && a.onLocked(); return; } if (a.lock) SND.unlock(); else SND.dial(); a.lock = null; a.want = a.want > .5 ? 0 : 1; SND.creak(.25); if (a.want && a.onOpen) a.onOpen();
+    if (!a.want) G.after(.6, () => SND.slam(.25)); }, doLight = () => { if (G.freeze) return; G.light = !G.light; SND.flashlight(G.light); }, doCam = () => { if (G.freeze) return; G.cam = !G.cam; SND.camera(G.cam); }, doBat = () => { if (G.spare < 1) return G.note('Yedek pil yok'); if (G.bat > .9) return G.note('Pil zaten dolu'); G.spare--; G.bat = 1; SND.click(); G.after(.2, () => SND.click()); G.note('Pil değiştirildi'); };
+  const arch = () => { if (G.state === 'arch') { if (!$('doc').hidden) closeDoc(); return resume(); } if (G.state !== 'play' || G.freeze) return; $('docCount').textContent = G.docs.length + ' / ' + Object.keys(DOCS).length;
+    const b = $('alist'); b.textContent = G.docs.length ? '' : 'Henüz belge bulmadın.'; for (const d of G.docs) { const e = document.createElement('button'); e.textContent = DOCS[d].t + (DOCS[d].mem ? ' (anı)' : ''); e.onclick = () => { SND.paper(); show('arch', false); show('doc'); paint(d); $('paper').scrollTop = 0; $('paper').focus({preventScroll:true}); $('docX').textContent = 'Belgelere dön'; }; b.append(e); } enter('arch'); show('arch'); }; $('archX').onclick = arch;
+  const pause = () => { if (G.state !== 'play') return; enter('pause'); show('pause'); }; $('pGo').onclick = resume; $('pMenu').onclick = () => { tok++; cur = null; for (const u of UI) show(u, false); SND.ambient(0); SND.tension(0); enter('menu'); show('menu'); $('fade').style.opacity = 0; $('card').classList.remove('on'); }; $('pChk').onclick = () => { const s = store.get('save'); start(s || { ch: G.chapter }); };
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) { if (G.state === 'play') held = true; else unlockP(); } else if (held && G.state === 'play' && !G.touch) { held = false; pause(); } }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  addEventListener('keydown', e => { const c = e.code; if ($('cinema').open) return; if (!$('doc').hidden && ['ArrowUp','ArrowDown','PageUp','PageDown'].includes(c)) {
+    e.preventDefault();
+    const page = $('paper');
+    page.scrollTop += (c.endsWith('Up') ? -1 : 1) * (c.startsWith('Page') ? page.clientHeight * .85 : 48);
+    return;
+  }
+  if (/^(Tab|Space|Arrow)/.test(c) && G.state !== 'menu' && !['set', 'pause', 'mail', 'end'].includes(G.state)) e.preventDefault(); if (e.repeat) return; if (G.state === 'play') { G.keys[c] = 1; if (c === 'KeyE') doAct(); else if (c === 'KeyF') doLight(); else if (c === 'KeyC') doCam(); else if (c === 'KeyR') doBat(); else if (c === 'Tab') arch(); else if (c === 'Escape' || c === 'KeyP') pause(); } else if (G.state === 'doc') { if (['KeyE', 'Escape', 'Space', 'Enter'].includes(c)) { e.preventDefault(); closeDoc(); } } else if (G.state === 'arch') { if (c === 'Tab') arch(); else if (c === 'Escape' || c === 'KeyE') $('doc').hidden ? arch() : closeDoc(); } else if (G.state === 'choice') { const m = c.match(/^(Digit|Numpad)([1-3])$/); if (m && pick) pick(m[2] - 1); } else if (G.state === 'lock' && c === 'Escape') $('lockX').click(); }); addEventListener('keyup', e => { delete G.keys[e.code]; }); addEventListener('blur', () => { G.keys = {}; });
+  const look = (x, y, k) => { if (G.freeze && !G.selfie && G.dying) return; G.yaw -= x * k * G.opt.sens; G.pitch = TEX.clamp(G.pitch - y * k * G.opt.sens, -1.35, 1.35); }; const cv = $('c'); let drag = null;
+  cv.addEventListener('click', () => { if (G.state === 'play' && !G.touch) lockP(); }); addEventListener('mousemove', e => { if (G.state !== 'play' || G.touch) return; if (document.pointerLockElement) look(TEX.clamp(e.movementX, -250, 250), TEX.clamp(e.movementY, -250, 250), .0019); else if (e.buttons & 1 && e.target === cv) look(e.movementX, e.movementY, .004); }); addEventListener('mousedown', e => { if (e.button === 2 && G.state === 'play') doCam(); }); addEventListener('contextmenu', e => e.preventDefault());
+  // dokunmatik
+  const ptr = {}; const nub = $('stick').firstElementChild; cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || G.state !== 'play') return; if (!G.touch) return; const l = e.clientX < innerWidth * .42 && !Object.values(ptr).some(p => p.l); ptr[e.pointerId] = { l, x: e.clientX, y: e.clientY }; if (l) { const s = $('stick').style, q = $('touch').getBoundingClientRect(); s.left = Math.max(8, e.clientX - 66) + 'px'; s.bottom = Math.max(8, q.height - e.clientY - 66) + 'px'; } try { cv.setPointerCapture(e.pointerId); } catch (_) { } }); cv.addEventListener('pointermove', e => { const p = ptr[e.pointerId]; if (!p) return; const x = e.clientX - p.x, y = e.clientY - p.y; if (p.l) { const R = 52, d = Math.hypot(x, y), k = d > R ? R / d : 1; G.mv = { x: x * k / R, y: -y * k / R }; if (d < 7) G.mv.x = G.mv.y = 0; nub.style.transform = `translate(${x * k}px,${y * k}px)`; } else { look(x, y, .0048); p.x = e.clientX; p.y = e.clientY; } }); const upP = e => { const p = ptr[e.pointerId]; if (p && p.l) { G.mv = { x: 0, y: 0 }; nub.style.transform = ''; $('stick').style.left = $('stick').style.bottom = ''; } delete ptr[e.pointerId]; }; cv.addEventListener('pointerup', upP); cv.addEventListener('pointercancel', upP); for (const [i, f] of [['tE', doAct], ['tC', doCam], ['tF', doLight], ['tR', doBat], ['tT', arch], ['tP', pause]]) $(i).addEventListener(i === 'tE' || i === 'tT' || i === 'tP' ? 'click' : 'pointerdown', e => { e.preventDefault(); if (G.state === 'play') f(); }); if (G.touch) document.body.classList.add('t');
+  // ---- Menü ----
+  const runButton = $('tRun');
+  let runningPointer = null;
+  function stopRun(e) {
+    if (e && e.pointerId !== runningPointer) return;
+    runningPointer = null;
+    G.runHeld = false;
+    runButton.classList.remove('on');
+    runButton.setAttribute('aria-pressed', 'false');
+  }
+  runButton.addEventListener('pointerdown', e => {
+    if (!G.touch || G.state !== 'play' || runningPointer !== null) return;
+    e.preventDefault();
+    runningPointer = e.pointerId;
+    runButton.setPointerCapture(e.pointerId);
+    G.runHeld = true;
+    runButton.classList.add('on');
+    runButton.setAttribute('aria-pressed', 'true');
+  });
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) runButton.addEventListener(event, stopRun);
+  addEventListener('blur', () => stopRun());
+  function inputMode(touch) {
+    if (G.touch === touch) return;
+    G.touch = touch; stopRun(); el.act._t = null;
+    document.body.classList.toggle('t', touch);
+    $('touch').hidden = !touch || G.state !== 'play';
+    if (touch) unlockP();
+    else for (const pointerId of Object.keys(ptr)) upP({ pointerId });
+  }
+  addEventListener('pointerdown', e => inputMode(e.pointerType === 'touch' || e.pointerType === 'pen'), true);
+  addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) inputMode(false);
+  }, true);
+  addEventListener('keydown', () => inputMode(false), true);
+
+  DIALOGUE.setVolume(G.opt.speech);
+  SND.balance(G.opt.fxLevel,G.opt.chaseLevel);
+  const toggle = $('music');
+  let enabled = true, buffer, loading, track, gain;
+  function label(active) {
+    toggle.setAttribute('aria-pressed', String(active));
+    toggle.textContent = active ? '♫ Müziği kapat' :
+      enabled && SND.context?.state !== 'running' ? (G.touch ? '♫ Ses için dokun' : '♫ Ses için tıkla') : '♫ Müziği aç';
+  }
+  function syncMusic() {
+    const ctx = SND.context;
+    if (!ctx || !enabled || $('menu').hidden || $('cinema').open || document.hidden) {
+      if (track) {
+        const now = ctx.currentTime;
+        gain.gain.setTargetAtTime(0, now, .09);
+        track.stop(now + .55);
+        track = null;
+      }
+      label(false);
+      return;
+    }
+    if (track) { label(ctx.state === 'running'); return; }
+    if (!buffer) {
+      if (loading) return;
+      toggle.textContent = '♫ Yükleniyor…';
+      loading = fetch('menu.mp3').then(r => {
+        if (!r.ok) throw Error(r.status);
+        return r.arrayBuffer();
+      }).then(data => new Promise((ok, fail) => ctx.decodeAudioData(data, ok, fail)))
+        .then(audio => { buffer = audio; syncMusic(); })
+        .catch(() => { loading = null; label(false); });
+      return;
+    }
+    gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(SND.master);
+    track = ctx.createBufferSource();
+    track.buffer = buffer;
+    track.loop = true;
+    track.connect(gain);
+    track.start();
+    gain.gain.setTargetAtTime(.62, ctx.currentTime, .22);
+    label(ctx.state === 'running');
+  }
+  const clip=$('trailer'),cinema=$('cinema');
+  $('eTrailer').onclick=$('mTrailer').onclick=()=>{
+    cinema.showModal();
+    syncMusic();
+    if(!clip.getAttribute('src'))clip.src='fragman.mp4?v=15';
+    clip.volume=G.opt.vol;clip.muted=G.opt.vol===0;
+    clip.play().catch(()=>{ /* The native play control remains available. */ });
+  };
+  $('filmX').onclick=()=>cinema.close();
+  cinema.addEventListener('close',()=>{
+    clip.pause();clip.currentTime=0;
+    syncMusic();$(G.state==='end'?'eTrailer':'mTrailer').focus();
+  });
+  clip.addEventListener('ended',()=>cinema.close());
+  function activateAudio() {
+    if (!SND.context) {
+      SND.setVol(G.opt.vol);
+      SND.init();
+      if (SND.context) SND.context.addEventListener('statechange', syncMusic);
+    } else SND.resume();
+  }
+  toggle.onclick = () => {
+    enabled = toggle.getAttribute('aria-pressed') !== 'true'; SND.setMusic(enabled);
+    activateAudio();
+    syncMusic();
+  };
+  function unlockMusic(e) {
+    if (e.target instanceof Node && toggle.contains(e.target)) return;
+    activateAudio();
+    if (!track && enabled && !$('menu').hidden) syncMusic();
+  }
+  for (const event of ['touchend', 'click', 'keydown']) {
+    addEventListener(event, unlockMusic, { capture: true, passive: true });
+  }
+  document.addEventListener('visibilitychange', () => {
+    SND.visibility(); if (!document.hidden) SND.resume();
+    syncMusic();
+  });
+  if (enabled) {
+    activateAudio();
+    syncMusic();
+  } else label(false);
+  const full = () => { if (!G.touch) return; const d = document.documentElement; try { const p = d.requestFullscreen && d.requestFullscreen(); p && p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } catch (e) { } };
+  const start = (s, fresh) => { cur = null; $('sub').textContent = ''; Object.assign(G, { docs: s.docs || [], ev: s.ev || [], flags: s.flags || {}, spare: s.spare ?? 1, bat: s.bat ?? 1, playTime: s.time || 0 }); load(s.ch || 'hastane').catch(e => { console.error(e); prog('Oyun açılamadı. Tarayıcın WebGL 2 desteklemiyor olabilir.', 0); }); }; G.start = start;
+  $('mPlay').onclick = () => { SND.init(); SND.setVol(G.opt.vol); SND.click(); full(); show('menu', false); show('mail'); G.state = 'mail'; }; $('mailGo').onclick = () => { lockP(); start({}); }; $('mCont').disabled = !store.get('save'); $('mCont').onclick = () => { SND.init(); SND.setVol(G.opt.vol); full(); lockP(); start(store.get('save')); }; $('mCred').onclick = () => { $('crEnd').textContent = store.get('ends', []).length + '/4'; show('cred'); }; $('credX').onclick = () => show('cred', false); $('mQuit').onclick = () => { window.close(); show('menu', false); show('off'); }; $('offX').onclick = () => { show('off', false); show('menu'); }; $('eGo').onclick = () => { show('end', false); enter('menu'); show('menu'); $('fade').style.opacity = 0; };
+  const opt = () => { $('sSens').value = G.opt.sens; $('sVol').value = G.opt.vol; $('sSpeech').value=G.opt.speech; $('sFx').value=G.opt.fxLevel; $('sChase').value=G.opt.chaseLevel; $('sBri').value = G.opt.bri; $('sGfx').value = G.opt.gfx; show('set'); }; $('mSet').onclick = opt; $('pSet').onclick = opt; $('setX').onclick = () => show('set', false); for (const [i, k] of [['sSens', 'sens'], ['sVol', 'vol'], ['sSpeech','speech'],['sFx','fxLevel'],['sChase','chaseLevel'], ['sBri', 'bri']]) $(i).oninput = e => { G.opt[k] = +e.target.value; if (k === 'vol') SND.setVol(G.opt.vol); if(k==='speech') DIALOGUE.setVolume(G.opt.speech); if(k==='fxLevel'||k==='chaseLevel') SND.balance(G.opt.fxLevel,G.opt.chaseLevel); store.set('opt', G.opt); }; $('sGfx').onchange = e => { G.opt.gfx = e.target.value; store.set('opt', G.opt); if (E3.r) { E3.quality(); $('gfxHint').hidden = E3.initialQuality === G.opt.gfx; } };
+  // kapak efektleri: yağmur, sis, titreyen kapı ışığı
+  const fx = $('fx'), g = fx.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches; const drops = Array.from({ length: 65 }, () => [Math.random(), Math.random(), .4 + Math.random() * .6]); let ft = 0; const cover = n => { requestAnimationFrame(cover); if (G.state !== 'menu' || $('menu').hidden || calm) return; if (n - ft < 33) return; ft = n; const W = fx.width = Math.min(1100, fx.clientWidth || 800), H = fx.height = Math.round(W * innerHeight / innerWidth); g.strokeStyle = 'rgba(170,190,200,.17)'; g.lineWidth = 1; g.beginPath(); for (const d of drops) { d[1] += .001 * d[2]; d[0] -= .00032 * d[2]; if (d[1] > 1) { d[1] = -.05; d[0] = Math.random() * 1.1; } const x = d[0] * W, y = d[1] * H; g.moveTo(x, y); g.lineTo(x - .3 * d[2], y + 1.5 * d[2]); } g.stroke(); const k = Math.sin(n * .003) * Math.sin(n * .017) * Math.sin(n * .041); if (k > .25) { const q = g.createRadialGradient(W * .568, H * .66, 5, W * .568, H * .66, W * .16); q.addColorStop(0, 'rgba(0,0,0,.72)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(W * .38, H * .5, W * .38, H * .5); } for (let i = 0; i < 3; i++) { const x = ((n * .000016 * (i + 1) + i * .37) % 1.5 - .25) * W, q = g.createRadialGradient(x, H * .74, 0, x, H * .74, W * .3); q.addColorStop(0, 'rgba(150,165,170,.09)'); q.addColorStop(1, 'rgba(150,165,170,0)'); g.fillStyle = q; g.fillRect(0, H * .45, W, H * .55); } }; requestAnimationFrame(cover);
+}

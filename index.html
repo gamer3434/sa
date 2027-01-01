@@ -6,23 +6,49 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000"><meta property="og:title" content="SKETCHER"><meta property="og:image" content="img/kapak.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23080808'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23b3140e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="style.91b87a5bca.css"></head>
 <body>
 <canvas id="c" aria-label="Oyun görüntüsü"></canvas>
 <div id="hud" hidden>
   <div id="tl"><b id="rec"><i></i>KAYIT</b><span id="tc">00:00:00</span></div>
   <div id="tr"><span id="place"></span><div id="bat" title="Fener pili"><i></i><i></i><i></i><i></i><i></i></div><span id="spare"></span></div>
-  <div id="obj"></div><div id="cross"></div><div id="act"></div>
+  <div id="energy" hidden><i></i></div><div id="obj"></div><div id="cross"></div><div id="act"></div>
   <div id="track" hidden><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle id="ring" cx="50" cy="50" r="44" pathLength="100"/></svg><span id="trackn"></span></div>
   <div id="note" role="status"></div><div id="sub" aria-live="polite"></div>
 </div>
 <div id="touch" hidden><div id="stick"><i></i></div>
-  <button id="tE">İncele</button><button id="tC">Kamera</button><button id="tF">Fener</button><button id="tR">Pil</button><button id="tT">Belgeler</button><button id="tP">Duraklat</button></div>
+  <button id="tRun" aria-pressed="false">Koş</button><button id="tE">İncele</button><button id="tC">Kamera</button><button id="tF">Fener</button><button id="tR">Pil</button><button id="tT">Belgeler</button><button id="tP">Duraklat</button></div>
 <div id="fade"></div><div id="card"></div>
 
+<dialog id="cinema" aria-label="Oynanış fragmanı">
+  <video id="trailer" controls playsinline preload="none" aria-label="SKETCHER • Kayıt 047"><track default kind="captions" srclang="tr" label="Türkçe" src="fragman.vtt?v=15"></video>
+  <button id="filmX" aria-label="Fragmanı kapat">Kapat ×</button>
+</dialog>
 <section id="menu" class="scr">
-  <div id="stage"><img src="img/kapak.jpg" alt="SKETCHER: terk edilmiş hastane, ambulans ve tekerlekli sandalye"><canvas id="fx"></canvas>
-    <nav><button id="mPlay">Oyna</button><button id="mCont">Devam et</button><button id="mSet">Ayarlar</button><button id="mCred">Krediler</button><button id="mQuit">Çıkış</button></nav></div>
+  <button id="music" aria-pressed="false">♫ Yükleniyor…</button>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+    <filter id="worn" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".18 .57" numOctaves="3" result="dust"/>
+      <feDisplacementMap in="SourceGraphic" in2="dust" scale="3.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs></svg>
+  <div id="stage">
+    <img src="img/ward.png" alt="">
+    <canvas id="fx"></canvas>
+    <div class="title-panel">
+      <div class="tape"><i></i> VİDEO ARŞİVİ &nbsp; / &nbsp; 047</div>
+      <h1>SKETCHER</h1>
+      <nav aria-label="Ana menü">
+        <button id="mPlay">Yeni oyun</button>
+        <button id="mCont">Devam et</button>
+        <button id="mTrailer">Fragmanı izle</button>
+        <button id="mSet">Ayarlar</button>
+        <button id="mCred">Krediler</button>
+        <button id="mQuit">Çıkış</button>
+      </nav>
+    </div>
+    <div class="stamp">17.10.2004 &nbsp; 02:30:00</div>
+  </div>
 </section>
 <section id="load" class="scr" hidden><p id="ltxt">Hazırlanıyor</p><div id="lbar"><i></i></div><p id="ltip"></p></section>
 <section id="mail" class="scr" hidden><article>
@@ -31,18 +57,18 @@
   <p>Arda,</p><p>Yıllardır başkalarının hayaletlerini çekiyorsun. Şimdi sıra seninkinde.</p>
   <ul><li><b>Karaağaç Devlet Hastanesi.</b> Geceleri çocuk servisinden ses geliyor.</li><li><b>Karaağaç İlkokulu.</b> Yıllardır boş. Tahtadaki yazı her sabah yeniden beliriyor.</li><li><b>Çınar Sokak, 47.</b> Kapısı içeriden kilitli.</li></ul>
   <p>Kameranı al. 02.30'da orada ol. Kayıtta kal.</p><button id="mailGo">Kamerayı al ve yola çık</button></article></section>
-<section id="doc" class="scr ov" hidden><article id="paper"></article><button id="docX">Kapat</button></section>
-<section id="arch" class="scr ov" hidden><div class="box"><h2>Belgeler</h2><div id="alist"></div><button id="archX">Kapat</button></div></section>
+<section id="doc" class="scr ov" hidden><article id="paper" tabindex="0"></article><button id="docX">Kapat</button></section>
+<section id="arch" class="scr ov" hidden><div class="box"><h2>Belgeler <small id="docCount"></small></h2><div id="alist"></div><button id="archX">Kapat</button></div></section>
 <section id="choice" class="scr ov" hidden><div class="box"><h2 id="cq"></h2><div id="copts"></div></div></section>
-<section id="lock" class="scr ov" hidden><div class="box"><h2>048 numaralı dolap</h2><p>Üç haneli şifreli kilit.</p><div id="dials"></div><button id="lockGo">Dene</button><button id="lockX">Vazgeç</button></div></section>
+<section id="lock" class="scr ov" hidden><div class="box"><h2>048 numaralı dolap</h2><p>Üç haneli şifreyi gir.</p><div id="dials"></div><button id="lockGo">Kilidi aç</button><button id="lockX">Vazgeç</button></div></section>
 <section id="pause" class="scr ov" hidden><div class="box"><h2>Duraklatıldı</h2><button id="pGo">Devam et</button><button id="pSet">Ayarlar</button><button id="pChk">Son kayıt noktasına dön</button><button id="pMenu">Ana menü</button></div></section>
 <section id="set" class="scr ov" hidden><div class="box"><h2>Ayarlar</h2>
-  <label for="sSens">Bakış hassasiyeti<input id="sSens" type="range" min=".3" max="2.5" step=".05"></label><label for="sVol">Ses<input id="sVol" type="range" min="0" max="1" step=".05"></label><label for="sBri">Parlaklık<input id="sBri" type="range" min=".6" max="2" step=".05"></label>
-  <label for="sGfx">Grafik<select id="sGfx"><option value="auto">Otomatik</option><option value="low">Düşük</option><option value="mid">Orta</option><option value="high">Yüksek</option></select></label>
-  <div class="keys"><p><b>Bilgisayar:</b> WASD yürü, fare bak, Shift koş, F fener, C kamera, E incele, R pil değiştir, Tab belgeler, Esc duraklat.</p><p><b>Telefon:</b> Solda joystick (sonuna kadar itince koşar), sağda parmakla bak.</p></div><button id="setX">Tamam</button></div></section>
-<section id="cred" class="scr ov" hidden><div class="box"><h2>Krediler</h2><p>Hikâye ve kapak: gamer3434</p><p>Oyun: Claude Code ile yapıldı. 3B motor: three.js (MIT).</p><p>Yazı tipleri: Oswald, Courier Prime, Caveat, VT323 (OFL).</p><p>Bulunan sonlar: <b id="crEnd"></b></p><button id="credX">Kapat</button></div></section>
-<section id="end" class="scr" hidden><div><p id="eName"></p><p id="eText"></p><h1>KAYIT SONLANDI</h1><p id="eQ">“ARDA'NIN HİKÂYESİ DAHA YENİ BAŞLIYOR...”</p><p id="eStat"></p><button id="eGo">Ana menü</button></div></section>
+  <label for="sSens">Bakış hassasiyeti<input id="sSens" type="range" min=".3" max="2.5" step=".05"></label><label for="sVol">Genel ses<input id="sVol" type="range" min="0" max="1" step=".05"></label><label for="sSpeech">Konuşma sesi<input id="sSpeech" type="range" min="0" max="1" step=".01"></label><label for="sFx">Ortam ve efektler<input id="sFx" type="range" min="0" max="1" step=".01"></label><label for="sChase">Takip müziği<input id="sChase" type="range" min="0" max="1" step=".01"></label><label for="sBri">Parlaklık<input id="sBri" type="range" min=".6" max="2" step=".05"></label>
+  <label for="sGfx">Grafik<select id="sGfx"><option value="auto">Otomatik</option><option value="low">Düşük</option><option value="mid">Orta</option><option value="high">Yüksek</option><option value="ultra">Ultra</option></select></label>
+  <p id="gfxHint" hidden>Doku kalitesi ve bazı ışık ayarları sayfa yenilendiğinde uygulanır.</p><div class="keys"><p><b>Bilgisayar:</b> WASD yürü, fare bak, Shift koş, F fener, C kamera, E incele, R pil değiştir, Tab belgeler, Esc duraklat.</p><p><b>Telefon:</b> Soldaki joystick ile yürü, koşmak için Koş düğmesini basılı tut. Sağda parmağını sürükleyerek bak.</p></div><button id="setX">Tamam</button></div></section>
+<section id="cred" class="scr ov" hidden><div class="box"><h2>Krediler</h2><p>Hikâye: gamer3434</p><p>Oyun: Claude Code ile yapıldı. 3B motor: three.js (MIT).</p><p>Yazı tipleri: Oswald, Courier Prime, Caveat, VT323 (OFL).</p><p>Arda ve Gizemli Ses için yapay zekâyla özgün Türkçe sesler üretildi.</p><p>Bulunan sonlar: <b id="crEnd"></b></p><button id="credX">Kapat</button></div></section>
+<section id="end" class="scr" hidden><div><p id="eName"></p><p id="eText"></p><h1>KAYIT SONLANDI</h1><p id="eQ">“ARDA'NIN HİKÂYESİ DAHA YENİ BAŞLIYOR...”</p><p id="eStat"></p><button id="eTrailer">Fragmanı izle</button> <button id="eGo">Ana menü</button></div></section>
 <section id="off" class="scr" hidden><div><p>Kamera kapandı. Sekmeyi kapatabilirsin.</p><button id="offX">Menüye dön</button></div></section>
 <section id="rot"><p>Telefonu yatay çevir</p></section>
-<script src="vendor/three.min.js"></script><script src="js/textures.js"></script><script src="js/build.js"></script><script src="js/audio.js"></script><script src="js/engine.js"></script><script src="js/story.js"></script><script src="js/main.js"></script>
+<script src="vendor/three.min.js"></script><script src="js/textures.3aa9ad28a7.js"></script><script src="js/patient.e1d0299165.js"></script><script src="js/build.29ddfe7adf.js"></script><script src="js/audio.afb81532ca.js"></script><script src="js/engine.0a695b0754.js"></script><script src="js/story.0fc5899095.js"></script><script src="js/dialogue.9a3aed9162.js"></script><script src="js/main.6d5971e69d.js"></script>
 </body></html>

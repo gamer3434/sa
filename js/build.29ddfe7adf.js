@@ -151,16 +151,71 @@ const P = {
 
 // ---- El, fener, kamera, varlık ----
 const MODELS = {
+  ready: null, baked: {},
+  preload() {
+    Patient.preload();
+    return MODELS.ready ||= Promise.all(['grip'].map(async name=>{
+      // Fall back to the local surface generator if an asset is unavailable.
+      try {
+        const res=await fetch('models/'+name+'-01.bin',{signal:AbortSignal.timeout(9000)});
+        if(!res.ok) return;
+        const raw=await res.arrayBuffer();
+        const [n,count]=new Uint32Array(raw,0,2);
+        if(raw.byteLength!==8+32*n+2*count || n>65535) return;
+        const geo=new THREE.BufferGeometry();
+        geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(raw,8,3*n),3));
+        geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(raw,8+12*n,3*n),3));
+        geo.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(raw,8+24*n,2*n),2));
+        geo.setIndex(new THREE.BufferAttribute(new Uint16Array(raw,8+32*n,count),1));
+        MODELS.baked[name]=geo;
+      } catch(_) {}
+    }));
+  },
   hand() {
     const g = new THREE.Group(), un = SDF.un, cap = SDF.cap, chain = (p, pts, rs, k = .006) => { let d = 9; for (let i = 0; i < pts.length - 1; i++) d = un(d, cap(p, pts[i], pts[i + 1], rs[i], rs[i + 1]), k); return d; };
-    const F = [0, 1, 2, 3].map(i => { const z = -.028 + i * .0225, s = [1, 1.06, 1, .86][i]; return [[[.038, .004, z + .012], [.030, -.027 * s, z + .003], [.001, -.0385, z - .001], [-.029, -.026, z], [-.0355, -.001, z + .003]], [.0115 * s, .0112 * s, .0102 * s, .0095 * s, .0078 * s]]; });
-    const T = [[.040, .008, .062], [.034, .030, .030], [.018, .0375, .004], [.004, .0355, -.022]];
-    const f = p => { let d = un(cap(p, [.041, .002, -.01], [.045, -.012, .072], .0165, .021), cap(p, [.030, .012, .05], [.043, -.026, .06], .017, .017), .02); d = un(d, cap(p, [.044, -.012, .07], [.062, -.045, .15], .023, .0245), .03); d = un(d, cap(p, [.062, -.045, .15], [.098, -.115, .33], .0245, .036), .02); let e = 9; for (const [q, r] of F) e = Math.min(e, chain(p, q, r)); d = un(d, e, .009); return un(d, chain(p, T, [.0165, .0135, .0118, .0098]), .011); };
-    const t = TEX.get('skin'), skin = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.roughnessMap, normalScale: new THREE.Vector2(.55, .55) });
-    g.add(new THREE.Mesh(SDF.mesh(f, [-.056, -.17, -.058], [.15, .06, .34], .0032, 9), skin));
-    const nail = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), new THREE.MeshStandardMaterial({ color: 0xb98a76, roughness: .3 })); nail.scale.set(.0068, .0028, .0088); nail.position.set(.0035, .0448, -.024); nail.rotation.set(.1, .4, 0); g.add(nail);
-    const sl = p => { const a = SDF.cap(p, [.076, -.073, .215], [.128, -.175, .47], .047, .060); return a + Math.sin(p[2] * 95 + p[0] * 40) * .0022 + Math.sin(p[1] * 60 + p[2] * 40) * .002; };
-    const ft = TEX.get('fabric'); g.add(new THREE.Mesh(SDF.mesh(sl, [0, -.26, .15], [.21, 0, .5], .007, 5), new THREE.MeshStandardMaterial({ color: 0x23282b, normalMap: ft.normalMap, roughness: .95 })));
+    // Closed grip. Keep the phalanges tangent to the flashlight barrel.
+    const F = [0,1,2,3].map(i => {
+      const z = -.032 + i*.021, r = [.0105,.011,.0102,.009][i];
+      return [[[.036,-.003,z+.005],[.026,-.025,z],[.003,-.034,z],
+        [-.022,-.026,z-.001],[-.033,-.006+i*.002,z-.002]],
+        [r*1.18,r*1.07,r,r*.89,r*.79]];
+    });
+    const T = [[.035,.007,.052],[.028,.024,.033],[.012,.034,.010],[.001,.035,-.016]];
+    const f = p => {
+      let d=cap(p,[.038,-.003,-.029],[.040,-.003,.044],.0137,.018);
+      d=un(d,cap(p,[.032,.009,.028],[.043,-.016,.055],.016,.018),.009);
+      d=un(d,cap(p,[.042,-.007,.044],[.063,-.028,.122],.019,.027),.012);
+      d=un(d,cap(p,[.063,-.028,.122],[.105,-.067,.263],.027,.039),.008);
+      for(const [q,r] of F) d=un(d,chain(p,q,r,.002),.0028);
+      d=un(d,chain(p,T,[.015,.013,.0115,.0098],.003),.007);
+      return Math.max(d, .0228-Math.hypot(p[0],p[1]));
+    };
+    const t=TEX.get('skin');
+    const mesh=MODELS.baked.grip || SDF.mesh(f,[-.050,-.118,-.055],[.16,.060,.31],E3.q.low?.003:.00225,8);
+    const attr=mesh.attributes.position, colors=[];
+    for(let i=0;i<attr.count;i++) {
+      const x=attr.getX(i),y=attr.getY(i),z=attr.getZ(i);
+      const scratch=Math.min(...[0,.007,.013].map(offset=>Math.abs(y+.36*z-.018+offset+.001*Math.sin(z*345))));
+      const cut=x>.032 && z>.017 && z<.068 ? Math.exp(-((scratch/.0016)**2)) : 0;
+      const crease=Math.exp(-(((z-.097+.04*y)/.002)**2))*.19;
+      colors.push(1-crease-.36*cut,.96-crease-.92*cut,.93-crease-.88*cut);
+    }
+    mesh.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    g.add(new THREE.Mesh(mesh,new THREE.MeshStandardMaterial({map:t.map,vertexColors:true,normalMap:t.normalMap,roughness:.68,normalScale:new THREE.Vector2(.35,.35)})));
+    const nail=new THREE.Mesh(new THREE.SphereGeometry(1,24,12),new THREE.MeshStandardMaterial({color:0xc7907c,roughness:.42}));
+    nail.scale.set(.0064,.0021,.0082); nail.position.set(.003,.0443,-.013); nail.rotation.set(.05,.39,-.16); g.add(nail);
+    const ft=TEX.get('fabric');
+    const cuff=new THREE.Group();
+    cuff.position.set(.060,-.025,.111);
+    cuff.quaternion.setFromUnitVectors(V3(0,1,0),V3(.28,-.30,1).normalize());
+    const cloth=new THREE.MeshStandardMaterial({color:0x272e32,normalMap:ft.normalMap,roughness:.92});
+    const profile=[[.032,0],[.037,0],[.038,.004],[.037,.029],[.047,.033],[.05,.046],[.046,.058],[.054,.080],[.06,.26]];
+    cuff.add(new THREE.Mesh(new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),40),cloth));
+    for(let j=0;j<6;j++){
+      const seam=new THREE.Mesh(new THREE.TorusGeometry(.0376,.00085,5,36),cloth);
+      seam.rotation.x=Math.PI/2; seam.position.y=.004+j*.0045; cuff.add(seam);
+    }
+    g.add(cuff);
     // Fener
     const b = new Builder(), L = (m, p) => { const G = new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), 36); G.rotateX(-Math.PI / 2); g.add(new THREE.Mesh(G, m)); };
     const blk = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: .42, metalness: .55, normalMap: TEX.get('metal').normalMap, normalScale: new THREE.Vector2(.3, .3) }), rim = new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: .25, metalness: .9 });
@@ -181,18 +236,7 @@ const MODELS = {
     pan.position.set(-.012, 0, .03); pan.rotation.y = .10; g.add(pan); const hinge = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .075, 14), dk); hinge.position.set(.057, 0, .03); g.add(hinge);
     g.traverse(o => o.frustumCulled = false); g.userData = { scr, led, pan }; return g;
   },
-  shadow() { // Karalama: uzun, eğri siluet
-    const un = SDF.un, cap = SDF.cap, L = [[[[-.10, 1.10, 0], [-.13, .56, .05], [-.12, .02, -.02]], [.092, .066, .05]], [[[.10, 1.10, 0], [.12, .58, .03], [.15, .02, .03]], [.092, .066, .05]], [[[-.20, 1.80, 0], [-.33, 1.28, .05], [-.30, .72, .12]], [.064, .050, .036]], [[[.20, 1.80, 0], [.32, 1.30, .03], [.35, .76, .10]], [.064, .050, .036]]];
-    const fing = []; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = s < 0 ? -.30 : .35, y = s < 0 ? .72 : .76; fing.push([[x, y, .11], [x + (i - 1.5) * .03, y - .15, .13 + i * .008], [x + (i - 1.5) * .042, y - .30, .14]]); }
-    const f = p => { let d = un(cap(p, [0, 1.08, 0], [0, 1.45, -.03], .13, .105), cap(p, [0, 1.45, -.03], [0, 1.80, 0], .12, .15), .1); d = un(d, cap(p, [-.19, 1.82, 0], [.19, 1.82, 0], .06), .1); d = un(d, cap(p, [0, 1.85, .01], [.02, 2.02, .06], .05), .05); d = un(d, SDF.ell(p, [.045, 2.16, .09], [.105, .15, .125]), .04); d = un(d, cap(p, [0, .72, .01], [0, 1.35, 0], .19 + .025 * Math.sin(Math.atan2(p[2], p[0]) * 9), .15), .09); for (const [q, r] of L) for (let i = 0; i < 2; i++) d = un(d, cap(p, q[i], q[i + 1], r[i], r[i + 1]), .05); for (const q of fing) { d = un(d, cap(p, q[0], q[1], .013, .010), .02); d = un(d, cap(p, q[1], q[2], .010, .004), .008); } return d + Math.sin(p[1] * 38 + p[0] * 21) * Math.sin(p[2] * 31 + p[1] * 9) * .005; };
-    const G = SDF.mesh(f, [-.56, -.05, -.24], [.58, 2.38, .32], .021, 2);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x020202, metalness: 1, roughness: .9, normalMap: TEX.get('fabric').normalMap }); mat.onBeforeCompile = s => { s.uniforms.uT = MODELS.uT; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position; float jt=floor(uT*11.);float a=fract(sin(dot(vec2(floor(position.y*7.),jt),vec2(12.9,78.2)))*43758.5)-.5; transformed.x+=a*.035*step(.6,abs(a*2.)); transformed+=normal*(sin(position.y*24.+uT*7.)*.009+sin(position.x*37.-uT*9.)*.006); transformed.x+=sin(uT*.9+position.y*1.4)*.03*position.y*.4;`); };
-    const g = new THREE.Group(), me = new THREE.Mesh(G, mat); me.castShadow = true; me.frustumCulled = false; g.add(me);
-    const eyes = new THREE.Group(); for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.013, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.7, 1.5), fog: false })); e.position.set(.045 + s * .042, 2.185, .205); eyes.add(e); } g.add(eyes);
-    const st = TEX.canvas(128, 128, c => { for (let i = 0; i < 46; i++) { c.strokeStyle = `rgba(0,0,0,${.25 + Math.random() * .5})`; c.lineWidth = .6 + Math.random() * 1.8; c.beginPath(); let x = 64 + (Math.random() - .5) * 40, y = 64 + (Math.random() - .5) * 40; c.moveTo(x, y); for (let k = 0; k < 4; k++) c.quadraticCurveTo(x + (Math.random() - .5) * 60, y + (Math.random() - .5) * 60, x = 64 + (Math.random() - .5) * 70, y = 64 + (Math.random() - .5) * 70); c.stroke(); } });
-    const smoke = []; for (let i = 0; i < 14; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, fog: false })); s.userData.p = Math.random(); g.add(s); smoke.push(s); }
-    g.userData = { eyes, smoke, mat, tick(t) { for (const s of smoke) { const q = (t * .23 + s.userData.p) % 1, a = s.userData.p * 40; s.position.set(Math.sin(a) * .28, .25 + ((a * 1.7) % 2) + q * .3, Math.cos(a * 2) * .14); s.material.rotation = Math.floor(t * 9 + a) * 1.3; const k = .32 + q * .4; s.scale.set(k, k, 1); s.material.opacity = (1 - q) * Math.min(1, q * 5) * .85; } } }; return g;
-  },
+  shadow() { return Patient.make(); },
   uT: { value: 0 },
   arda() { // televizyondaki Arda
     const un = SDF.un, cap = SDF.cap, leg = p => un(cap(p, [-.09, .9, 0], [-.10, .06, .03], .085, .05), cap(p, [.09, .9, 0], [.10, .06, -.08], .085, .05), .03), top = p => { let d = un(cap(p, [0, .92, 0], [0, 1.4, 0], .15, .17), cap(p, [-.17, 1.42, 0], [.17, 1.42, 0], .075), .08); d = un(d, cap(p, [-.21, 1.4, 0], [-.25, 1.1, .05], .06, .05), .04); d = un(d, cap(p, [-.25, 1.1, .05], [-.12, 1.15, .30], .05, .04), .03); d = un(d, cap(p, [.21, 1.4, 0], [.26, 1.12, .05], .06, .05), .04); return un(d, cap(p, [.26, 1.12, .05], [.14, 1.32, .27], .05, .04), .03); }, head = p => un(SDF.ell(p, [0, 1.66, .01], [.082, .115, .10]), cap(p, [0, 1.45, 0], [0, 1.58, 0], .05), .03), hair = p => Math.max(SDF.ell(p, [0, 1.70, -.012], [.094, .105, .108]), .075 - (p[1] - 1.6) - Math.max(0, -p[2]) * 1.1);

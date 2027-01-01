@@ -88,7 +88,7 @@ const TEX = (() => {
       const r1 = hash(id, 1), r2 = hash(id, 2), r3 = hash(id, 3), n = low(u, v), n2 = mid(u * 2, v * 2), n3 = fine(u * 2, v * 2);
       const alt = (i0 + j0) & 1; const base = alt ? .56 : .44;
       const k = base * (.8 + r1 * .4); o.r = k * 1.06; o.g = k * .97; o.b = k * .76;
-      o.h = t.e * .5 + ((t.fx - .5) * (r2 - .5) + (t.fy - .5) * (r3 - .5)) * .9 + n3 * .1; o.q = .3 + r3 * .14 + n2 * .25;
+      o.h = t.e * .5 + ((t.fx - .5) * (r2 - .5) + (t.fy - .5) * (r3 - .5)) * .9 + n3 * .1; o.q = lerp(.12+n3*.05,.46+r3*.2,smooth(.34,.56,n*.74+n2*.26));
       mixc(o, .10, .09, .07, (1 - t.e) * .9); o.q = lerp(.9, o.q, t.e);
       const c = crack(u * 1 + r1 * .2, v + r2 * .2, .010) * (r2 > .4 ? 1 : 0); mixc(o, .06, .05, .04, c * .85); o.h -= c * .4;
       const br = smooth(.72, .75, n2 * .6 + r1 * .4) * smooth(.4, .6, n); mixc(o, .22, .19, .15, br * .85); o.h -= br * .55; o.q = lerp(o.q, .95, br);
@@ -119,7 +119,7 @@ const TEX = (() => {
     terrazzo: [1, 1, (u, v, o) => {
       const x = u * 4, y = v * 4, t = tile(x, y, 1, .006), n = low(u, v), n2 = mid(u * 2, v * 2), chip = fine(u * 3, v * 3), chip2 = fine(u * 4 + .3, v * 4 + .6);
       o.r = .37; o.g = .355; o.b = .31; mixc(o, .60, .57, .49, smooth(.62, .7, chip)); mixc(o, .17, .16, .15, smooth(.66, .74, chip2)); mixc(o, .33, .17, .12, smooth(.74, .8, fine(u * 5, v * 5)));
-      o.h = t.e * .4 + n2 * .1; o.q = .28 + n2 * .22; mixc(o, .22, .19, .10, (1 - t.e) * .8);
+      o.h = t.e * .4 + n2 * .1; o.q = lerp(.15,.52,smooth(.37,.61,n*.8+n2*.2)); mixc(o, .22, .19, .10, (1 - t.e) * .8);
       const c = crack(u, v, .008); mixc(o, .06, .05, .04, c * .85); o.h -= c * .5;
       const d = smooth(.35, .8, n * .6 + n2 * .4); mixc(o, .12, .105, .08, d * .75); o.q = lerp(o.q, .82, d * .8);
       const w = smooth(.66, .75, low(u + .3, v + .6)); o.q = lerp(o.q, .08, w * .8); mixc(o, o.r * .5, o.g * .5, o.b * .5, w * .7);

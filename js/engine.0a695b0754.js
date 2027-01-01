@@ -3,13 +3,13 @@
 const $ = i => document.getElementById(i);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('sketcher.' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('sketcher.' + k, JSON.stringify(v)); } catch (e) { } } };
 const G = {
-  state: 'menu', t: 0, touch: matchMedia('(pointer:coarse)').matches, keys: {}, mv: { x: 0, y: 0 }, pos: V3(0, 0, 0), vel: V3(), yaw: 0, pitch: 0, eye: 1.62, bob: 0, bat: 1, spare: 1, light: true, cam: false, camT: 0, fear: 0, glitchA: 0, glitchT: 0, stam: 1, freeze: false,
-  acts: [], anoms: [], zones: [], timers: [], subs: [], docs: [], ev: [], items: {}, flags: {}, opt: Object.assign({ sens: 1, vol: .8, bri: 1, gfx: 'auto' }, store.get('opt', {})), recT: 0, scale: 1, selfie: 0, playTime: 0,
+  state: 'menu', t: 0, touch: matchMedia('(pointer:coarse) and (hover:none)').matches && !matchMedia('(any-pointer:fine)').matches, keys: {}, mv: { x: 0, y: 0 }, pos: V3(0, 0, 0), vel: V3(), yaw: 0, pitch: 0, eye: 1.62, bob: 0, bat: 1, spare: 1, light: true, cam: false, camT: 0, fear: 0, glitchA: 0, glitchT: 0, stam: 1, freeze: false,
+  acts: [], anoms: [], zones: [], timers: [], subs: [], docs: [], ev: [], items: {}, flags: {}, opt: Object.assign({ sens: 1, vol: .8, speech: .94, fxLevel:.87, chaseLevel:.80, bri: 1, gfx: 'auto' }, store.get('opt', {})), recT: 0, scale: 1, selfie: 0, playTime: 0,
 };
 const VTX = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const E3 = {
   init() {
-    const low = G.opt.gfx === 'low' || (G.opt.gfx === 'auto' && G.touch), high = G.opt.gfx === 'high' || (G.opt.gfx === 'auto' && !G.touch); E3.q = { low, high, lamps: low ? 2 : 3, sh: high ? 2048 : 1024, msaa: low ? 0 : 4, dust: low ? 140 : 420 }; TEX.res = low ? 512 : 1024;
+    const ultra = G.opt.gfx === 'ultra', low = G.opt.gfx === 'low' || (G.opt.gfx === 'auto' && G.touch), high = ultra || G.opt.gfx === 'high' || (G.opt.gfx === 'auto' && !G.touch); E3.q = { low, high, lamps: ultra ? 4 : low ? 2 : 3, sh: high ? 2048 : 1024, msaa: low ? 0 : 4, dust: ultra ? 700 : low ? 140 : 420 }; TEX.res = ultra ? 1280 : low ? 512 : 1024; E3.initialQuality = G.opt.gfx;
     const r = E3.r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); r.shadowMap.enabled = true; r.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = true; TEX.aniso = Math.min(low ? 4 : 16, r.capabilities.getMaxAnisotropy());
     E3.max = low ? 1 : high ? 1.75 : 1.25; E3.scene = new THREE.Scene(); E3.scene.background = new THREE.Color(0x020303); E3.scene.fog = new THREE.FogExp2(0x060b0a, .034); E3.cam = new THREE.PerspectiveCamera(70, 1, .03, 80); E3.cam.rotation.order = 'YXZ'; E3.scene.add(E3.cam); E3.lcdCam = new THREE.PerspectiveCamera(48, 1.56, .05, 80); E3.lcdCam.rotation.order = 'YXZ';
     E3.hemi = new THREE.HemisphereLight(0x9fc0bb, 0x4a4436, .075); E3.scene.add(E3.hemi);
@@ -31,18 +31,36 @@ float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 u=vUv,c=u-.5;float r=dot(c,c);u=.5+c*(1.-.055*(.5-r));
 float ln=floor(u.y*90.),T=floor(t*18.);if(g>0.){float q=h(vec2(ln,T));u.x+=(q-.5)*g*.22*step(1.-g*.7,h(vec2(ln*.31,T+3.)));u.y+=g*.02*sin(t*60.);}
-float ca=.0009+r*.0042+g*.014+fear*.002;vec3 o;o.r=texture2D(a,u+c*ca*2.).r;o.g=texture2D(a,u).g;o.b=texture2D(a,u-c*ca*2.).b;
-o+=texture2D(b,u).rgb*.62;o*=br*1.25;o=aces(o);float l=dot(o,vec3(.3,.59,.11));o=mix(vec3(l),o,1.04);o=mix(o*vec3(.90,1.04,1.0),o*vec3(1.04,1.0,.92),smoothstep(.05,.5,l));
+float ca=.00035+r*.0019+g*.014+fear*.002;vec3 o;o.r=texture2D(a,u+c*ca*2.).r;o.g=texture2D(a,u).g;o.b=texture2D(a,u-c*ca*2.).b;
+o+=texture2D(b,u).rgb*.46;o*=br*1.32;o=aces(o);float l=dot(o,vec3(.3,.59,.11));o=mix(vec3(l),o,1.04);o=mix(o*vec3(.90,1.04,1.0),o*vec3(1.04,1.0,.92),smoothstep(.05,.5,l));
 o=pow(max(o,0.),vec3(1./2.2));float v=1.-smoothstep(.12,.62,r*(1.+fear*.5))*.82;o*=v;
-float n=h(u*vec2(1311.,917.)+fract(t)*61.7);o+=(n-.5)*(.052+g*.35)*(1.15-l);o*=1.-.022*step(.5,fract(u.y*300.));
+float n=h(u*vec2(1311.,917.)+fract(t)*61.7);o+=(n-.5)*(.029+g*.32)*(1.15-l);o*=1.-.007*step(.5,fract(u.y*300.));
 if(g>.25){float s=h(vec2(floor(u.y*14.),T));o=mix(o,vec3(n),step(.86,s)*g*.7);}
 gl_FragColor=vec4(o,1.);}`, { a: { value: null }, b: { value: null }, t: { value: 0 }, g: { value: 0 }, br: { value: 1 }, fear: { value: 0 }, asp: { value: 1 } });
     E3.mLcd = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 vUv;uniform sampler2D a;uniform float t,g,rec;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}void main(){vec2 u=vUv;u.x+=(h(vec2(floor(u.y*50.),floor(t*20.)))-.5)*g*.25;vec3 c=texture2D(a,u).rgb;float l=dot(c,vec3(.35,.5,.15));l=1.-exp(-l*3.4);l+=(h(vUv*vec2(413.,257.)+fract(t)*31.)-.5)*.16;l*=.9+.1*sin(vUv.y*620.);l*=1.-dot(vUv-.5,vUv-.5)*.9;vec3 o=vec3(.10,.95,.24)*l*1.05+vec3(.5,.7,.5)*pow(max(l,0.),4.);vec2 e=abs(vUv-.5);float fr=step(.40,e.x)*step(e.x,.412)*step(.28,e.y)*step(e.y,.40)+step(.39,e.y)*step(e.y,.40)*step(.33,e.x)*step(e.x,.412);o+=fr*.8;if(rec>.5&&fract(t*.9)>.4&&length((vUv-vec2(.075,.90))*vec2(1.56,1.))<.022)o=vec3(2.,.1,.05);gl_FragColor=vec4(o*.62,1.);}', uniforms: { a: { value: E3.lcd.texture }, t: { value: 0 }, g: { value: 0 }, rec: { value: 0 } } });
     E3.mTv = new THREE.ShaderMaterial({ vertexShader: E3.mLcd.vertexShader, fragmentShader: 'varying vec2 vUv;uniform sampler2D a;uniform float t,on,s;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}void main(){float n=h(vUv*vec2(311.,217.)+fract(t)*31.);vec2 u=vUv;u.x+=(h(vec2(floor(u.y*60.),floor(t*20.)))-.5)*.02;vec3 c=texture2D(a,u).rgb;float l=dot(c,vec3(.3,.6,.1));c=mix(vec3(l),c,.45)*3.2;c=mix(c,vec3(n)*.7,s);c+=(n-.5)*.12;c*=.8+.2*sin(vUv.y*500.);float roll=smoothstep(.06,0.,abs(fract(t*.13)-vUv.y));c+=roll*.12;gl_FragColor=vec4(max(c,0.)*vec3(.8,.95,1.1)*on,1.);}', uniforms: { a: { value: E3.tv.texture }, t: { value: 0 }, on: { value: 0 }, s: { value: 1 } } });
-    addEventListener('resize', E3.size); E3.size();
+    addEventListener('resize', E3.size); E3.quality();
   },
   models() { const h = E3.hand = MODELS.hand(); E3.cam.add(h); const c = E3.cc = MODELS.camcorder(); c.userData.scr.material = E3.mLcd; E3.cam.add(c); E3.ent = MODELS.shadow(); E3.ent.visible = false; E3.scene.add(E3.ent); },
-  size() { const w = innerWidth, h = innerHeight, s = Math.min(devicePixelRatio || 1, E3.max) * G.scale; E3.r.setPixelRatio(1); E3.r.setSize(Math.max(2, w * s | 0), Math.max(2, h * s | 0), false); const W = E3.r.domElement.width, H = E3.r.domElement.height; E3.rt.setSize(W, H); E3.b0.setSize(W >> 2, H >> 2); E3.b1.setSize(W >> 2, H >> 2); E3.cam.aspect = w / h; E3.cam.updateProjectionMatrix(); E3.dust.material.uniforms.px.value = H / 420; },
+  quality() {
+    const mode = G.opt.gfx, ultra = mode === 'ultra';
+    G.scale = { low:.75, mid:.9, high:1, ultra:1.15, auto:1 }[mode] || 1;
+    E3.max = { low:1, mid:1.25, high:1.75, ultra:2, auto:G.touch ? 1.25 : 1.75 }[mode] || 1;
+    const shadow = E3.flash.shadow;
+    const resolution = Math.min(E3.r.capabilities.maxTextureSize,
+      ultra ? 4096 : mode === 'high' || (mode === 'auto' && !G.touch) ? 2048 : 1024);
+    if (shadow.mapSize.x !== resolution) {
+      if (shadow.map) shadow.map.dispose();
+      shadow.map = null;
+      shadow.mapSize.set(resolution, resolution);
+      shadow.needsUpdate = true;
+    }
+    const lcd = ultra ? 960 : mode === 'low' || (mode === 'auto' && G.touch) ? 384 : 640;
+    E3.lcd.setSize(lcd, Math.round(lcd / 1.56));
+    E3.size();
+  },
+  size() { const w = innerWidth, h = innerHeight, s = Math.min(Math.min(devicePixelRatio || 1, E3.max) * G.scale,
+      Math.sqrt((G.touch ? 3200000 : 8300000) / Math.max(1, w * h))); E3.r.setPixelRatio(1); E3.r.setSize(Math.max(2, w * s | 0), Math.max(2, h * s | 0), false); const W = E3.r.domElement.width, H = E3.r.domElement.height; E3.rt.setSize(W, H); E3.b0.setSize(W >> 2, H >> 2); E3.b1.setSize(W >> 2, H >> 2); E3.cam.aspect = w / h; E3.cam.updateProjectionMatrix(); E3.dust.material.uniforms.px.value = H / 420; },
   pass(m, to) { E3.quad.material = m; E3.r.setRenderTarget(to); E3.r.render(E3.fs, E3.fsc); },
   render() {
     const r = E3.r, L = G.level; if (E3.tvs && L && L.tvOn) { r.setRenderTarget(E3.tv); r.render(E3.tvs.scene, E3.tvs.cam); }
@@ -59,7 +77,7 @@ gl_FragColor=vec4(o,1.);}`, { a: { value: null }, b: { value: null }, t: { value
   lights(dt) {
     const L = G.level; if (!L) return; const near = L.b.lamps.map(l => { const o = l.on * l.k; if (l.flick) l.f = (Math.sin(G.t * 31 + l.pos.z) * Math.sin(G.t * 7.3 + l.pos.x) > l.flickT ? .12 : 1); else l.f = 1; if (l.flick && Math.random() < dt * 1.5) l.flickT = .9 - Math.random() * l.flick; l.now = TEX.lerp(l.now ?? o, o * l.f, .5); l.bulb.color.copy(l.color).multiplyScalar(.03 + l.now * 5); return { l, d: l.now < .01 ? 1e3 : l.pos.distanceToSquared(G.pos) + (Math.abs(l.pos.y - 3 - G.pos.y) > 2 ? 200 : 0) }; }).sort((a, b) => a.d - b.d);
     const want = near.slice(0, E3.pool.length).filter(n => n.d < 900).map(n => n.l); for (const p of E3.pool) if (p.userData.l && !want.includes(p.userData.l)) p.userData.l = null; for (const l of want) if (!E3.pool.some(p => p.userData.l === l)) { const p = E3.pool.find(p => !p.userData.l); if (p) { p.userData.l = l; p.position.copy(l.pos); p.target.position.set(l.pos.x, l.pos.y - 3, l.pos.z); p.target.updateMatrixWorld(); p.shadow.needsUpdate = true; } }
-    const moving = L.b.doors.some(d => Math.abs(d.t - d.want) > .001); E3.pool.forEach((p, i) => { const l = p.userData.l, c = E3.cones[i]; if (moving) p.shadow.needsUpdate = true; p.intensity = l ? l.int * l.now : 0; if (l) { p.color.copy(l.color); c.position.set(l.pos.x, l.pos.y - 1.4, l.pos.z); c.material.uniforms.k.value = l.now * .042; } c.visible = !!l && l.now > .02; });
+    const moving = E3.ent.visible || L.b.doors.some(d => Math.abs(d.t - d.want) > .001); E3.pool.forEach((p, i) => { const l = p.userData.l, c = E3.cones[i]; if (moving) p.shadow.needsUpdate = true; p.intensity = l ? l.int * l.now : 0; if (l) { p.color.copy(l.color); c.position.set(l.pos.x, l.pos.y - 1.4, l.pos.z); c.material.uniforms.k.value = l.now * .042; } c.visible = !!l && l.now > .02; });
     const ac = [...L.b.accents].sort((a, b) => a.pos.distanceToSquared(G.pos) - b.pos.distanceToSquared(G.pos)); E3.acc.forEach((l, i) => { const a = ac[i]; if (a) { l.position.copy(a.pos); l.color.copy(a.color); l.intensity = a.int * a.on; l.distance = a.dist; } else l.intensity = 0; });
   }
 };
@@ -77,32 +95,130 @@ function collide(p, r) { for (let k = 0; k < 3; k++) for (const s of G.level.b.s
 // ---- Oyuncu ----
 G.player = dt => {
   const k = G.keys; let x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + G.mv.x, y = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + G.mv.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (G.freeze) x = y = 0; const mov = Math.min(1, l) * (G.freeze ? 0 : 1);
-  let run = (k.ShiftLeft || k.ShiftRight || G.mv.run) && mov > .3 && G.stam > 0 && !G.cam; if (G.tired) { run = false; if (G.stam > .35) G.tired = false; } G.stam = TEX.clamp(G.stam + (run ? -dt / (G.chasing ? 14 : 6.5) : dt / 5)); if (G.stam <= 0) G.tired = true;
-  const sp = (run ? 4.5 : G.cam ? 1.5 : 2.25) * (y < 0 ? .75 : 1), s = Math.sin(G.yaw), c = Math.cos(G.yaw), tx = (x * c - y * s) * sp, tz = (-x * s - y * c) * sp, a = 1 - Math.exp(-dt * 10); G.vel.x += (tx - G.vel.x) * a; G.vel.z += (tz - G.vel.z) * a;
+  let run = (k.ShiftLeft || k.ShiftRight || G.runHeld) && mov > .3 && G.stam > 0 && !G.cam; if (G.tired) { run = false; if (G.stam > .35) G.tired = false; } G.stam = TEX.clamp(G.stam + (run ? -dt / (G.chasing ? 14 : 6.5) : dt / 5)); if (G.stam <= 0) G.tired = true;
+  const sp = (run ? 4.5 : G.cam ? 1.35 : 1.85) * (y < 0 ? .75 : 1), s = Math.sin(G.yaw), c = Math.cos(G.yaw), tx = (x * c - y * s) * sp, tz = (-x * s - y * c) * sp, a = 1 - Math.exp(-dt * 10); G.vel.x += (tx - G.vel.x) * a; G.vel.z += (tz - G.vel.z) * a;
   const ox = G.pos.x, oz = G.pos.z; G.pos.x += G.vel.x * dt; G.pos.z += G.vel.z * dt; collide(G.pos, .27); const gy = G.level.ground ? G.level.ground(G.pos.x, G.pos.z, G.pos.y) : 0; G.pos.y += (gy - G.pos.y) * (1 - Math.exp(-dt * 14)); const v = Math.hypot(G.pos.x - ox, G.pos.z - oz) / Math.max(dt, .001);
-  const ob = G.bob; G.bob += v * dt * (run ? 1.9 : 2.35); if (Math.floor(ob / Math.PI) !== Math.floor(G.bob / Math.PI) && v > .4) SND.step(G.level.step, run); G.amp = TEX.lerp(G.amp || 0, Math.min(1, v / 2.2) * (run ? 1.5 : 1), 1 - Math.exp(-dt * 6));
+  const ob = G.bob; G.bob += v * dt * (run ? 2.22 : 3.46); G.sprinting=!!run && v>2.2; if (Math.floor(ob / Math.PI) !== Math.floor(G.bob / Math.PI) && v > .2 && mov > .05) SND.step(G.level.step, run); G.amp = TEX.lerp(G.amp || 0, Math.min(1, v / 2.2) * (run ? 1.5 : 1), 1 - Math.exp(-dt * 6));
   const C = E3.cam, tr = G.fear * .0035 + .0012; C.position.set(G.pos.x + Math.cos(G.bob) * .014 * G.amp * c, G.pos.y + G.eye + Math.abs(Math.sin(G.bob)) * .035 * G.amp - .02 + Math.sin(G.t * 1.3) * .006, G.pos.z - Math.cos(G.bob) * .014 * G.amp * s); C.rotation.set(G.pitch + Math.sin(G.t * 1.7) * tr + Math.sin(G.t * 2.9) * tr, G.yaw + Math.sin(G.t * 1.1) * tr * 1.3, Math.cos(G.bob) * .0045 * G.amp + Math.sin(G.t * .8) * .002); C.fov = TEX.lerp(C.fov, (run ? 76 : 70) - G.camT * 8, 1 - Math.exp(-dt * 6)); if (C.aspect > 2) C.fov = Math.min(C.fov, 64); C.updateProjectionMatrix(); C.updateMatrixWorld();
   // fener ve pil
-  if (G.light && G.bat > 0) { G.bat = Math.max(0, G.bat - dt / 260); if (!G.bat) { SND.click(); G.say('Arda', G.spare ? 'Pil bitti. Yenisini takmalıyım.' : 'Pil bitti... Kameranın gece görüşü hâlâ çalışıyor.', 3); } } const on = G.light && G.bat > 0 ? 1 : 0; let fl = on; if (on && G.bat < .16) fl *= Math.sin(G.t * 23) * Math.sin(G.t * 7.7) > .35 ? .25 : .8; if (on && G.disturb > 0) fl *= Math.random() > G.disturb ? 1 : .15; G.fl = TEX.lerp(G.fl || 0, fl, .5);
-  G.lag ||= { y: G.yaw, p: G.pitch }; const la = 1 - Math.exp(-dt * 13); G.lag.y += (G.yaw - G.lag.y) * la; G.lag.p += (G.pitch - G.lag.p) * la; const fd = V3(0, 0, -1).applyEuler(new THREE.Euler(G.lag.p - .03 + Math.sin(G.bob) * .006 * G.amp, G.lag.y + .035 + Math.cos(G.bob) * .008 * G.amp, 0, 'YXZ')), fp = V3(.085, -.08, -.30).applyEuler(C.rotation).add(C.position); const F = E3.flash; F.position.copy(fp); F.target.position.copy(fp).add(fd); F.target.updateMatrixWorld(); const near = G.ray(fp, fd, 16); G.ad = TEX.lerp(G.ad ?? 1, TEX.clamp(Math.pow(near / 5.6, 1.35), .04, 1), .18); F.intensity = 110 * G.fl * G.ad * (1 - G.camT * .4); E3.beam.position.copy(fp); E3.beam.lookAt(fp.clone().sub(fd)); E3.beam.material.uniforms.k.value = .030 * G.fl * (1 - G.camT); E3.beam.visible = G.fl > .02;
-  const hit = near, bp = fp.clone().addScaledVector(fd, Math.max(.1, hit - .45)); E3.bounce.position.lerp(bp, .35); E3.bounce.intensity = G.fl * (1 - G.camT * .6) * Math.min(1.5, 4 / (1 + hit * hit * .16)) * TEX.clamp(hit / 1.6, .18, 1); E3.handL.position.copy(V3(.02, .06, -.10).applyEuler(C.rotation).add(C.position)); E3.handL.intensity = .0025 + G.fl * .0075 + G.camT * .012;
+  if (G.light && G.bat > 0) { G.bat = Math.max(0, G.bat - dt / 260); if (!G.bat) { SND.click(); G.say('Arda', G.spare ? 'Pil bitti. Yenisini takmalıyım.' : 'Pil bitti... Kameranın gece görüşü hâlâ çalışıyor.', 3); } } const on = G.light && G.bat > 0 ? 1 : 0; let fl = on; if (on && G.bat < .16) fl *= Math.sin(G.t * 23) * Math.sin(G.t * 7.7) > .35 ? .25 : .8; if (on && G.disturb > 0) fl *= Math.random() > G.disturb ? 1 : .15; if (G.dread > 0) fl *= 1 - .84 * Math.sin(Math.PI * G.dread);
+  G.fl = TEX.lerp(G.fl || 0, fl, .5);
+  G.lag ||= { y: G.yaw, p: G.pitch }; const la = 1 - Math.exp(-dt * 13); G.lag.y += (G.yaw - G.lag.y) * la; G.lag.p += (G.pitch - G.lag.p) * la; const fd = V3(0, 0, -1).applyEuler(new THREE.Euler(G.lag.p - .03 + Math.sin(G.bob) * .006 * G.amp, G.lag.y + .035 + Math.cos(G.bob) * .008 * G.amp, 0, 'YXZ')), fp = V3(.085, -.08, -.30).applyEuler(C.rotation).add(C.position); const F = E3.flash; F.position.copy(fp); F.target.position.copy(fp).add(fd); F.target.updateMatrixWorld(); const near = G.ray(fp, fd, 16, false); G.ad = TEX.lerp(G.ad ?? 1, TEX.clamp(Math.pow(near / 5.6, 1.35), .04, 1), .18); F.intensity = 110 * G.fl * G.ad * (1 - G.camT * .4);
+  if(E3.ent.visible){
+    const aim=G.ent.head().sub(fp), dist=aim.length();
+    if(dist<6 && aim.normalize().dot(fd)>.89){
+      F.intensity*=.09+.91*THREE.MathUtils.smoothstep(dist,0,6);
+    }
+  } E3.beam.position.copy(fp); E3.beam.lookAt(fp.clone().sub(fd)); E3.beam.material.uniforms.k.value = .030 * G.fl * (1 - G.camT); E3.beam.visible = G.fl > .02;
+  const hit = near, bp = fp.clone().addScaledVector(fd, Math.max(.1, hit - .45)); E3.bounce.position.lerp(bp, .35); E3.bounce.intensity = G.fl * (1 - G.camT * .6) * Math.min(1.5, 4 / (1 + hit * hit * .16)) * TEX.clamp(hit / 1.6, .18, 1); E3.handL.position.copy(V3(.02, .06, -.10).applyEuler(C.rotation).add(C.position)); E3.handL.intensity = .004 + G.fl * .015 + G.camT * .012;
   const D = E3.dust.material.uniforms; D.t.value = G.t; D.o.value.copy(C.position); D.fp.value.copy(fp); D.fd.value.copy(fd); D.on.value = G.fl;
   // el / kamera pozları
-  G.camT = TEX.clamp(G.camT + (G.cam ? dt : -dt) * 3.4); const e = G.camT * G.camT * (3 - 2 * G.camT), bx = Math.cos(G.bob) * .007 * G.amp, by = Math.abs(Math.sin(G.bob)) * .009 * G.amp, sx = TEX.clamp((G.lag.y - G.yaw) * .10, -.05, .05), sy = TEX.clamp((G.lag.p - G.pitch) * .10, -.04, .04), ar = Math.min(1, C.aspect / 1.6), H = E3.hand; H.scale.setScalar(.5); H.position.set(.095 * ar + bx * .5 + sx * .5 + e * .06, -.086 - by * .5 - sy * .5 - e * .17, -.205); H.rotation.set(.10 + sy, .26 + sx, .10 + bx); H.visible = e < .98; H.userData.lens.visible = G.fl > .05; H.userData.glow.material.opacity = Math.min(1, G.fl) * .62; H.userData.glow.visible = G.fl > .03;
+  G.camT = TEX.clamp(G.camT + (G.cam ? dt : -dt) * 3.4); const e = G.camT * G.camT * (3 - 2 * G.camT), bx = Math.cos(G.bob) * .007 * G.amp, by = Math.abs(Math.sin(G.bob)) * .009 * G.amp, sx = TEX.clamp((G.lag.y - G.yaw) * .10, -.05, .05), sy = TEX.clamp((G.lag.p - G.pitch) * .10, -.04, .04), ar = Math.min(1, C.aspect / 1.6), H = E3.hand; H.scale.setScalar(.58); H.position.set(.115 * ar + bx * .38 + sx * .3 + e * .06, -.106 - by * .36 - sy * .32 - e * .17, -.251); H.rotation.set(.14 + sy*.48, .24 + sx*.56, -.07 + bx); H.visible = e < .98; H.userData.lens.visible = G.fl > .05; H.userData.glow.material.opacity = Math.min(1, G.fl) * .62; H.userData.glow.visible = G.fl > .03;
   const K = E3.cc; K.visible = e > .02; K.scale.setScalar(.62); const zz = G.selfie ? -.102 : -.142; K.position.set((G.selfie ? .0 : .028) * ar + bx * .4 + sx * .3, -.012 - by * .3 - sy * .3 - (1 - e) * .15, zz); K.rotation.set((1 - e) * .7, -.05, bx); E3.mLcd.uniforms.t.value = G.t % 100; E3.mLcd.uniforms.g.value = G.glitchA; E3.mLcd.uniforms.rec.value = 1; K.userData.led.visible = G.t % 1 > .4;
 };
 E3.fr = 0;
 
 // ---- Varlık ----
 G.ent = {
-  mode: 'off', t: 0, lit: 0,
-  show(x, z, y = 0, face = true) { const e = E3.ent; e.visible = true; e.position.set(x, y, z); if (face) this.face(); this.mode = 'stand'; this.t = this.lit = 0; }, hide() { E3.ent.visible = false; this.mode = 'off'; G.chasing = false; }, face() { const e = E3.ent; e.rotation.y = Math.atan2(G.pos.x - e.position.x, G.pos.z - e.position.z); }, head() { return E3.ent.position.clone().add(V3(0, 1.6, 0)); },
-  chase(sp) { this.mode = 'chase'; this.sp = sp; G.chasing = true; },
-  tick(dt) {
-    const e = E3.ent; MODELS.uT.value = G.t; if (!e.visible) { if (G.stalk && G.state === 'play') this.spawn(dt); G.prox = 0; return; } e.userData.tick(G.t); this.t += dt; const d = Math.hypot(e.position.x - G.pos.x, e.position.z - G.pos.z); e.userData.eyes.visible = d > 1.6 || G.selfie; G.prox = TEX.clamp(1 - d / 11); if (G.state !== 'play') return;
-    if (this.mode === 'chase') { this.face(); const v = this.sp + Math.max(0, d - 9) * .28; e.position.x += (G.pos.x - e.position.x) / d * v * dt; e.position.z += (G.pos.z - e.position.z) / d * v * dt; e.position.y = G.pos.y; if (d < .95) G.caught(); }
-    if (this.mode === 'stalk') { this.face(); const p = this.head(), a = G.ang(p), vis = a < .5 && G.sees(p); if (vis && !this.seen) { this.seen = 1; SND.sting(.32); G.glitch(.35, .4); } if (vis && a < .22 && G.fl > .4 && d < 14) this.lit += dt; if (this.lit > 1.3) return this.vanish(); if (this.t > 5) { const v = vis ? 1.1 : 2.1; e.position.x += (G.pos.x - e.position.x) / d * v * dt; e.position.z += (G.pos.z - e.position.z) / d * v * dt; } if (!this.seen && this.t > 16) return this.vanish(1); if (d < .95) G.caught(); }
+  mode:'off', t:0, lit:0,
+  show(x,z,y=0,face=true) {
+    const e=E3.ent;
+    e.visible=true; e.position.set(x,y,z);
+    if(face)this.face();
+    Object.assign(this,{mode:'stand',lastX:x,lastZ:z,stride:.42,t:0,lit:0,stun:0,blind:0,seen:false,script:null});
   },
-  vanish(quiet) { if (!quiet) { SND.stat(.35, .2); SND.whisper(); G.glitch(.6, .35); } this.hide(); G.stalkT = 38 + Math.random() * 30; },
-  spawn(dt) { G.stalkT = (G.stalkT ?? 35) - dt; if (G.stalkT > 0) return; const s = G.stalk.filter(p => { const d = Math.hypot(p[0] - G.pos.x, p[1] - G.pos.z); return d > 6 && d < 17 && Math.abs((p[2] || 0) - G.pos.y) < 1; }); G.stalkT = 6; if (!s.length) return; const p = s[Math.random() * s.length | 0]; this.show(p[0], p[1], p[2] || 0); this.mode = 'stalk'; this.seen = 0; SND.whisper(Math.random() * 2 - 1); G.stalkSeen = 1; }
+  hide() {
+    E3.ent.visible=false;this.mode='off';this.lit=0;this.script=null;G.chasing=false;
+  },
+  head(){return E3.ent.position.clone().add(V3(0,1.6,0))},
+  face(){
+    const p=E3.ent.position;
+    E3.ent.rotation.y=Math.atan2(G.pos.x-p.x,G.pos.z-p.z);
+  },
+  chase(speed){
+    this.mode='chase';this.sp=speed;this.t=this.lit=this.stun=this.blind=0;
+    G.chasing=true;G.cam=false;G.selfie=0;
+  },
+  tick(dt){
+    const e=E3.ent,p=e.position;
+    MODELS.uT.value=G.t;
+    if(!e.visible && this.mode!=='scene'){
+      if(G.stalk && !G.freeze && !G.dying && G.state==='play')this.spawn(dt);
+      G.prox=0;return;
+    }
+    this.t+=dt;
+    const d=Math.max(.001,Math.hypot(p.x-G.pos.x,p.z-G.pos.z));
+    G.prox=TEX.clamp(1-d/11);
+    if(G.state!=='play')return;
+    let attack=0;
+    if(this.mode==='hold'){
+      const lunge=THREE.MathUtils.smootherstep(this.t,0,.195);
+      const aim=Math.atan2(G.pos.x-p.x,G.pos.z-p.z);
+      const diff=aim-G.yaw;
+      G.yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*23));
+      G.pitch*=Math.exp(-dt*18);
+      const gap=(1.02-.34*lunge)/d;
+      p.set(G.pos.x+(p.x-G.pos.x)*gap,G.pos.y+.055+.095*Math.sin(Math.PI*lunge),G.pos.z+(p.z-G.pos.z)*gap);
+      this.face();attack=.21+.79*lunge;
+    } else if(this.script){
+      attack=this.script(this.t,dt)||0;
+      if(!e.visible){G.prox=0;return;}
+    } else if(this.mode==='chase'||this.mode==='stalk'){
+      const hunt=this.mode==='chase',head=this.head(),a=G.ang(head),clear=G.sees(head);
+      this.face();
+      if(!this.seen && a<.54 && clear){
+        this.seen=true;
+        if(!hunt){SND.sting(.27);G.note('Feneri yüzüne tut.',2.2)}
+      }
+      this.stun=Math.max(0,this.stun-dt);this.blind=Math.max(0,this.blind-dt);
+      const beam=clear && a<.25 && G.fl>.43 && d<14 && !G.cam && !this.blind;
+      this.lit=Math.max(0,this.lit+(beam?dt:-dt*2.1));
+      if(this.lit>(hunt?.83:1.05)){
+        if(!hunt)return this.vanish();
+        this.lit=0;this.stun=1.85;this.blind=5;
+        SND.sting(.24);SND.scream(.29,0,'shriek');G.bat=Math.max(0,G.bat-.045);
+        if(G.phase==='isik')return G.level.repel(true);
+        G.note('Sendeledi! Çıkışa koş.',1.5);
+      }
+      if(!hunt&&(!clear||this.t>13||G.freeze))return this.vanish(true);
+      const v=hunt?this.sp+Math.max(0,d-12)*.18:this.seen?1.65:2.22;
+      if(!this.stun && this.t>(hunt?.55:1.2)){
+        const m=Math.min(v*dt,d)/d;p.x+=(G.pos.x-p.x)*m;p.z+=(G.pos.z-p.z)*m;
+        collide(p,.22);
+      }
+      if(d<.94 && clear && !this.stun && !G.dying && !G.freeze)return G.caught();
+      attack=this.stun?0:1-THREE.MathUtils.smoothstep(d,1,3);
+    }
+    const travel=Math.hypot(p.x-this.lastX,p.z-this.lastZ);
+    this.lastX=p.x;this.lastZ=p.z;
+    const speed=travel<.9&&this.mode!=='hold'&&!(this.mode==='scene'&&attack>0)?travel/Math.max(.001,dt):0;
+    e.userData.tick(G.t,speed,attack,Math.min(1,this.stun*3));
+    if(speed>.15){
+      this.stride+=travel;
+      const stride=speed>3?1.35:.96;
+      if(this.stride>=stride){
+        this.stride-=stride;
+        const dx=p.x-G.pos.x,dz=p.z-G.pos.z;
+        const pan=.9*(dx*Math.cos(G.yaw)-dz*Math.sin(G.yaw))/Math.max(.1,Math.hypot(dx,dz));
+        SND.pursuer(d,pan,speed>3,G.level.step,!G.sees(this.head()));
+      }
+    }
+  },
+  vanish(quiet){
+    if(!quiet){SND.stat(.23,.16);SND.whisper();G.glitch(.24,.25)}
+    this.hide();G.stalkT=32;G.noise=0;
+  },
+  // Running draws attention. A closed door or a different floor breaks contact.
+  spawn(dt){
+    G.stalkT=Math.max(0,G.stalkT-dt);
+    G.noise=Math.max(0,(G.noise||0)+(G.sprinting?dt:-dt*.7));
+    if(G.noise<2.6||G.stalkT>0||G.phase||!G.sprinting)return;
+    const point=G.stalk.find(([x,z,y=0])=>{
+      const d=Math.hypot(x-G.pos.x,z-G.pos.z),p=V3(x,y+1.6,z);
+      return d>7&&d<15&&Math.abs(y-G.pos.y)<.5&&G.ang(p)>1.4&&G.sees(p);
+    });
+    if(!point)return;
+    this.show(...point);this.mode='stalk';G.noise=0;
+    SND.pursuer(6,0,false,G.level.step);G.note('Koşarken seni duydu. Feneri yüzüne tut.',3.3);
+  }
 };
