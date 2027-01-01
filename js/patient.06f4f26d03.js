@@ -27,8 +27,8 @@ const Patient=(()=>{
     const map=new T.CanvasTexture(canvas);map.wrapS=map.wrapT=T.RepeatWrapping;
     const surface=(color,roughness,bumpScale,emissive=0)=>new T.MeshStandardMaterial({color,roughness,map,bumpMap:map,bumpScale,emissive,side:T.DoubleSide});
     materials={
-      hide:surface(0x35085a,.62,.0075,0x07010c),ridge:surface(0x2a0747,.6,.0028),
-      gum:surface(0x2b0a3f,.4,.0016),inside:surface(0x1c0630,.79,.002),lip:new T.MeshStandardMaterial({color:0x030203,roughness:.5,side:T.DoubleSide}),
+      hide:surface(0x35085a,.5,.02,0x07010c),ridge:surface(0x2a0747,.46,.008),ink:new T.MeshStandardMaterial({color:0x0b0212,roughness:.55}),
+      gum:surface(0x4a0d2c,.24,.006),inside:surface(0x1c0630,.79,.002),lip:new T.MeshStandardMaterial({color:0x030203,roughness:.5,side:T.DoubleSide}),
       bone:surface(0xe2d2b5,.42,.0006,0x110b04),socket:surface(0x0d0413,.29,.001),
       red:new T.MeshStandardMaterial({color:0x870209,emissive:0xc00602,roughness:.13}),
       spark:new T.MeshBasicMaterial({color:0xffc68f}),
@@ -41,7 +41,7 @@ const Patient=(()=>{
 #include <tonemapping_fragment>`)};
       mat.customProgramCacheKey=()=>'mor'+cap+tint;
     };
-    hold(materials.hide,'.155','.72,.24,1.');hold(materials.ridge,'.10','.72,.24,1.');hold(materials.gum,'.09','.8,.3,1.');hold(materials.inside,'.05','.8,.3,1.');hold(materials.lip,'.012','1.,1.,1.');
+    hold(materials.hide,'.21','.72,.24,1.');hold(materials.ridge,'.10','.72,.24,1.');hold(materials.gum,'.10','1.,.3,.62');hold(materials.inside,'.05','.8,.3,1.');hold(materials.lip,'.012','1.,1.,1.');
   }
   function make(){
     preload();seed=483;
@@ -60,11 +60,17 @@ const Patient=(()=>{
         if(i<w&&j<h)ix.push(k,k+1,k+w+1,k+1,k+w+2,k+w+1);
       }
     }
+    // Deri: kas yumruları, derin kırışıklar ve ince büzüşme.
+    const flesh=(x,y,z)=>.0085*sin(11*x+3*sin(7*y+z*4))*sin(9*y+2*sin(8*z+x*3))+.0035*sin(31*x+4*sin(13*y))*sin(27*y+3*sin(17*z))
+      -.012*pow(1-abs(sin(15*y+2.2*sin(9*x)+1.7*sin(12*z))),9)-.006*pow(1-abs(sin(21*x+2.6*sin(14*y+z*6))),11);
     function bulb(o,mat,x,y,z,w,h,d,angle=0,power=1){
-      patch(o,mat,24,14,(u,v)=>{
+      const big=(mat===m.hide||mat===m.ridge)&&w>.1;
+      patch(o,mat,big?84:24,big?56:14,(u,v)=>{
         const t=tau*u,a=PI*(v-.5),r=signed(cos(a),power);
         const dx=w*r*signed(sin(t),power),dy=h*signed(sin(a),power);
-        return [x+dx*cos(angle)-dy*sin(angle),y+dy*cos(angle)+dx*sin(angle),z+d*r*signed(cos(t),power)];
+        const q=[x+dx*cos(angle)-dy*sin(angle),y+dy*cos(angle)+dx*sin(angle),z+d*r*signed(cos(t),power)];
+        if(big){const f=flesh(q[0]*1.3+x,q[1]*1.3,q[2]*1.3),l=Math.hypot((q[0]-x)/w,(q[1]-y)/h,(q[2]-z)/d)||1;q[0]+=f*(q[0]-x)/w/l;q[1]+=f*(q[1]-y)/h/l;q[2]+=f*(q[2]-z)/d/l}
+        return q;
       });
     }
     function tendon(o,mat,path,r,end=.02,n=12,sides=8){
@@ -75,12 +81,26 @@ const Patient=(()=>{
         return curve.getPointAt(v).addScaledVector(frame.normals[j],R*cos(a)).addScaledVector(frame.binormals[j],R*sin(a)).toArray();
       });
     }
+    // Karalama çizgileri: aynı yerden defalarca geçen kalem, yer yer yüzeyden kopar.
+    function scrawl(o,[x,y,z],[w,h,d],power,count,loose=1){
+      for(let i=0;i<count;i++){
+        let t=rand()*tau,a=(rand()-.5)*2.3;const dir=rand()<.5?-1:1,slant=(rand()-.5)*.5,pts=[],n=5+(rand()*5|0),lift=rand()<.3?.05*loose:.012;
+        for(let j=0;j<n;j++){
+          const r=signed(cos(a),power),k=1.015+rand()*lift/Math.max(.1,w)*1.6;
+          pts.push([x+w*r*signed(sin(t),power)*k,y+h*signed(sin(a),power)*k,z+d*r*signed(cos(t),power)*k]);
+          t+=dir*(.22+rand()*.42);a+=slant*.3+(rand()-.5)*.35*(j%2?1:-1);a=Math.max(-1.35,Math.min(1.35,a));
+        }
+        tendon(o,rand()<.62?m.ink:m.ridge,pts,.0016+rand()*.0042,.25,26,5);
+      }
+    }
     const body=group(root,0,1.37),maw=group(body,0,0,.015),arms=[],legs=[];
     // A thick mantle tapers beneath the jaw. The skull flares at eye level.
     bulb(body,m.hide,0,-.035,-.143,.344,.565,.208,0,.78);
     bulb(body,m.hide,0,.478,-.074,.305,.178,.184,.022,.3);
     bulb(body,m.ridge,0,-.643,-.128,.273,.318,.184,0,.74);
+    scrawl(body,[0,.478,-.074],[.305,.178,.184],.3,34);scrawl(body,[0,-.035,-.143],[.344,.565,.208],.78,46);scrawl(body,[0,-.643,-.128],[.273,.318,.184],.74,26);
     for(const k of [-1,1]){
+      scrawl(body,[k*.307,.297,-.012],[.228,.128,.143],.3,16);
       bulb(body,m.hide,k*.307,.297,-.012,.228,.128,.143,k*.055,.3);
       bulb(body,m.hide,k*.248,.14,-.068,.138,.272,.147,k*.49);
       bulb(body,m.socket,k*.203,.328,.135,.108,.047,.033,k*.11);
@@ -103,7 +123,7 @@ const Patient=(()=>{
         tendon(body,m.ridge,[[k*.178,y-.06,.106],[k*.278,y,.095],[k*.354,y+.035,.007],[k*.34,y+.06,-.118]],.018,.17);
       }
       const arm=group(body,k*.337,.088,-.086);arms.push([k,arm]);
-      bulb(arm,m.hide,k*.123,-.228,0,.122,.342,.149,k*.47);
+      bulb(arm,m.hide,k*.123,-.228,0,.122,.342,.149,k*.47);scrawl(arm,[k*.17,-.2,.02],[.16,.33,.15],.9,26,1.3);
       for(let j=0;j<3;j++){
         const x=.135+j*.064,len=.86+.14*sin(j*2+k);
         tendon(arm,m.hide,[[k*x,-.24,.014],[k*(x+.073),-.487,.044],[k*(x+.114),-.69,.11],[k*(x+.085),-len,.186]],.082,.095,22,13);
@@ -145,7 +165,7 @@ const Patient=(()=>{
         const [x,y,z]=edge(t,r,row?.143:.202);
         const size=(row?.038:.064)*(.42+rand()*1.25)*(i%5===0?1.45:1);
         const dx=-sin(t)*size+(rand()-.5)*.023,dy=-cos(t)*size*.94-.016+(rand()-.5)*.02;
-        tendon(maw,m.bone,[[x,y,z-.011],[x+dx*.24,y+dy*.23,z+.017],[x+dx*.76,y+dy*.71,z+.013],[x+dx,y+dy,z-.019]],row?.007:.009+rand()*.006,.018,9,7);
+        tendon(maw,m.bone,[[x,y,z-.011],[x+dx*.24,y+dy*.23,z+.017],[x+dx*.76,y+dy*.71,z+.013],[x+dx,y+dy,z-.019]],row?.008:.0115+rand()*.0065,.012,11,9);
         if(!row&&i%4===1)tendon(maw,m.wet,[[x,y,z],[x*.95,y-.05,z+.005],[x*.96,y-.078-rand()*.079,z-.013]],.002,.32);
       }
     }
@@ -154,7 +174,7 @@ const Patient=(()=>{
       const g=new T.BufferGeometry();
       g.setAttribute('position',new T.Float32BufferAttribute(p,3));
       g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
-      const mesh=new T.Mesh(g,mat);mesh.castShadow=mat!==m.wet;mesh.receiveShadow=true;o.add(mesh);
+      const mesh=new T.Mesh(g,mat);mesh.castShadow=mat!==m.wet&&mat!==m.ink;mesh.receiveShadow=true;o.add(mesh);
     }
     let stride=0,lastTime;
     root.userData.tick=(t,speed=0,attack=0,stun=0)=>{

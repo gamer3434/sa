@@ -278,7 +278,7 @@ G.ent = {
     const travel=Math.hypot(p.x-this.lastX,p.z-this.lastZ);
     this.lastX=p.x;this.lastZ=p.z;
     const speed=travel<.9&&this.mode!=='hold'&&!(this.mode==='scene'&&attack>0)?travel/Math.max(.001,dt):0;
-    e.userData.tick(G.t,speed,attack,Math.min(1,this.stun*3));
+    e.userData.tick(this.still||G.t,speed,attack,Math.min(1,this.stun*3));
     if(speed>.15){
       this.stride+=travel;
       const stride=speed>3?1.35:.96;

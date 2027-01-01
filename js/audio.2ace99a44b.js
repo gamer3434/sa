@@ -6,9 +6,9 @@ const SND = (() => {
   let talon = 0, foot = 0, lastCry = -10, cry = 0;
   const clips = ['boot','rush','faint','sole0','sole1','sole2','sole3','weight','wail'];
   // Long recordings are decoded on chapter load. Short effects have procedural fallbacks.
-  const rooms={giris:'rain',hastane:'ward',okul:'hall',ev:'rain',bolum2:'ward'};
+  const rooms={giris:'rain',hastane:'ward',okul:'hall',ev:'rain',bolum2:'ward',bolum3:'hall'};
   const hums=new Map();
-  const banks={giris:['jingle'],bolum2:['chalk'],hastane:['jingle'],okul:['giggle','schoolbell','chalk'],ev:['groan']};
+  const banks={giris:['jingle'],bolum2:['chalk'],bolum3:['chalk','giggle'],hastane:['jingle'],okul:['giggle','schoolbell','chalk'],ev:['groan']};
   const common=['dehset','korku0','korku1','korku2','korku3','korku5','korku6','gills','talon0','talon1','talon2','bellow','screech','pant','rasp','shriek','rage','impact','hinge','groan','page','folder','handle','shut','bolt','switch','jingle','pursuit'];
   const pending=new Map(), layers=new Map();
   let chapter, room, ambience=0, music=true, clock=0, effort=0, tension=0;

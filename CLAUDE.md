@@ -26,10 +26,11 @@ Claude Code kullanıyorsan çıkarılan klasörde terminali aç ve `claude` yaz.
 - js/main.*.js ana döngüyü, belgeleri, G.apparition ve G.caught sahnelerini yönetir.
 - js/engine.*.js hareketi, görüşü, ışığı, yol bulmayı (NAV) ve takibi yönetir.
 - js/patient.*.js mor yaratığın ağını ve animasyonlarını oluşturur.
-- js/audio.*.js Web Audio efektlerini, js/dialogue.*.js Türkçe replikleri yönetir. Replik sesleri audio/voice-*.mp3 dosyalarındadır: e giriş, f ve g Bölüm 2. audio/dehset.mp3 sürekli korku ortamı, audio/korku*.mp3 tekil ürpertici seslerdir.
+- js/audio.*.js Web Audio efektlerini, js/dialogue.*.js Türkçe replikleri yönetir. Replik sesleri audio/voice-*.mp3 dosyalarındadır: h Arda (Bölüm 1 ve 3), d Deniz (Bölüm 1 ve 3), e giriş, f ve g Bölüm 2. audio/dehset.mp3 sürekli korku ortamı, audio/korku*.mp3 tekil ürpertici seslerdir.
 - Canavarın anlık çıkışları G.perch ile kapı ağzı ya da koridor noktası seçer. Ortam olaylarını (sönen lamba, tekleyen fener, aralanan kapı) G.haunt yönetir.
 - js/story.*.js bölümleri, olayları ve ilerlemeyi tanımlar.
 - js/prologue.*.js girişi (ev, kedi, sokak, otobüs) kurar. js/chapter2.*.js Bölüm 2'nin GPT tarafından yazılan metnini ve mekânını içerir.
+- js/chapter3.*.js Bölüm 3'ün GPT tarafından yazılan metnini, okul bodrumunu ve bakılmadığında yürüyen yaratığı (prey) içerir.
 - js/build.*.js ve js/textures.*.js ortamları ve nesneleri oluşturur.
 - vendor/ Three.js ve lisansını içerir. MP3 dosyaları, görseller, yazı tipleri, grip-01.bin, fragman.mp4 ve fragman.vtt oyunun yerel kaynaklarıdır.
 
