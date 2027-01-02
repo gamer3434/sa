@@ -235,7 +235,11 @@ const PRO = (() => {
       this.stage = 'gecis'; SND.unlock(); SND.creak(.3); setTimeout(() => SND.meow(.12), 300);
       await this.cut(() => { SND.slam(.4); G.pos.set(S.street - 1.5, 0, 1.2); G.vel.set(0, 0, 0); G.yaw = -.5; G.pitch = 0; G.lag = null; this.stage = 'sokak'; G.level.step = 'tile'; this.rain.visible = true; $('place').textContent = 'ÇINARALTI DURAĞI'; SND.ambient(.5); SND.hum('rain', .5); });
       say('Arda', 'Bu yağmurda sokakta bir tek ben varım.', 2.8); G.obj('Durağa yürü.');
-      G.zones.push({ x0: S.street - 2.2, x1: S.street + 1.7, z0: -10.5, z1: -4.6, fn: async () => { G.obj('Otobüsü bekle.'); this.busT = 0; SND.hum('bus', .01); await G.wait(3); say('Arda', 'İşte geldi. Saniyesi saniyesine.', 2.8); } });
+      G.zones.push({ x0: S.street - 2.2, x1: S.street + 1.7, z0: -10.5, z1: -4.6, fn: async () => { G.obj('Otobüsü bekle.'); this.busT = 0; SND.hum('bus', .01);
+        // Yağmurun içinde biri bekliyor. Her karanlıkta bir lamba daha yakın.
+        const k = -Math.sin(G.yaw) * .25, near = d => { const z = G.pos.z - d; G.ent.show(G.pos.x + k * d, z, 0); G.ent.mode = 'scene'; G.ent.script = () => .1; };
+        G.after(.5, () => { near(13); SND.eerie(0); }); G.after(2.1, () => { SND.hush(.8); G.black = .3; near(7.5); SND.crack(.3); G.fear = .7; }); G.after(3.1, () => { G.black = .3; near(3.4); SND.sting(.5); G.fear = 1; G.punch = .6; }); G.after(3.75, () => { G.ent.vanish(true); G.black = .4; SND.breath(.6); });
+        await G.wait(3); say('Arda', 'İşte geldi. Saniyesi saniyesine.', 2.8); } });
     },
     async toBus() {
       if (this.stage !== 'sokak') return; this.stage = 'gecis';

@@ -94,11 +94,11 @@ gl_FragColor=vec4(vec3(clamp(1.-o/14.*2.3,0.,1.)),1.);}`, { d: { value: null }, 
   }
 };
 
-// ---- Zorluk ---- sik: pusu ve takip sıklığı, sure: kaçış payı, hiz: kovalama farkı (m/sn), sayma: Bölüm 3 yürüyüşü, pil: tüketim
+// ---- Zorluk ---- sik: pusu ve takip sıklığı, sure: kaçış payı, hiz: kovalama farkı (m/sn), sayma: Bölüm 3 yürüyüşü, pil: tüketim, olay: ürpertici olay sıklığı, ipucu: yardımın gelme hızı
 const ZOR = {
-  kolay: { ad: 'Kolay', sik: .5, sure: 1.3, hiz: -.3, sayma: .85, pil: .7, kapi: .25, not: 'Yaratık seyrek saldırır, kaçmak için daha çok vaktin olur.' },
-  normal: { ad: 'Normal', sik: 1, sure: 1, hiz: 0, sayma: 1, pil: 1, kapi: .4, not: 'Oyunun asıl dengesi.' },
-  kabus: { ad: 'Kabus', sik: 2.2, sure: .8, hiz: .1, sayma: 1.1, pil: 1.4, kapi: 1, not: 'Yaratık iki kat sık saldırır, daha hızlıdır. Baştan sona bitirene gizli bir kaset var.' },
+  kolay: { ad: 'Kolay', sik: .5, sure: 1.3, hiz: -.3, sayma: .85, pil: .7, kapi: .25, olay: .65, ipucu: 1.4, not: 'Yaratık seyrek saldırır, kaçmak için daha çok vaktin olur.' },
+  normal: { ad: 'Normal', sik: 1, sure: 1, hiz: 0, sayma: 1, pil: 1, kapi: .5, olay: 1, ipucu: 1, not: 'Oyunun asıl dengesi.' },
+  kabus: { ad: 'Kabus', sik: 2.2, sure: .8, hiz: .1, sayma: 1.1, pil: 1.4, kapi: 1, olay: 1.35, ipucu: .6, not: 'Yaratık iki kat sık saldırır, daha hızlıdır. Baştan sona bitirene gizli bir kaset var.' },
 };
 Object.defineProperty(G, 'Z', { get: () => ZOR[G.opt.zor] || ZOR.normal });
 

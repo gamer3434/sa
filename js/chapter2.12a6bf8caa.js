@@ -291,6 +291,7 @@ for (const s of CH2.sonlar) ENDS[s.id] = [s.ad, s.metin];
       battery(3.0, .92, -3.4); battery(-4.8, .92, -14.8); battery(-1.6, .92, -8.5);
       const at = { koridor_usul: [-1.55, .935, -7.5], ana_kapi: [5.05, .77, -6.2], ani_ebe: [3.8, .935, -3.35], ayirma_fisi: [-5.1, .77, -19.9], ani_soz: [-3.6, .935, -14.75], ani_bitis: [.05, .745, -55.5] };
       for (const [id, p] of Object.entries(at)) sheetDoc(id, ...p, { rot: (p[0] * 3) % .5, after: id === 'ana_kapi' ? () => { line(R.A_giris); G.obj(H.anahtar); } : id === 'ayirma_fisi' ? () => { G.obj(H.sifre); line(R.C_kilitli); } : null });
+      zone(2.9, 7, -10, -3.7, () => G.tuzak('a', 'YİNE GELDİN'), () => G.items.b && !G.phase && !G.attack.now && G.ent.mode === 'off');
       // B anahtarı
       const k = new THREE.Group(), km = MATS.get('chrome'), kr = new THREE.Mesh(new THREE.TorusGeometry(.022, .004, 8, 20), km), ks = new THREE.Mesh(new THREE.BoxGeometry(.01, .075, .006), km), tg = new THREE.Mesh(new THREE.BoxGeometry(.03, .05, .006), MATS.get('red')); ks.position.y = -.058; tg.position.set(-.03, -.04, .004); k.add(kr, ks, tg); k.rotation.set(-Math.PI / 2, 0, .5); k.scale.setScalar(1.4); k.position.set(5.0, .77, -7.25); G.level.b.root.add(k);
       G.act({ pos: V3(5, .8, -7.25), label: 'B anahtarını al', once: 1, r: 2.2, fn: () => { k.visible = false; SND.key(); G.items.b = 1; line(CH2.anahtar.alinca_replik); G.note('B anahtarı alındı'); this.LA.k = .2; SND.flick(); after(.6, () => SND.slam(.7, .6)); after(1.3, () => { this.LA.k = 1; }); } });

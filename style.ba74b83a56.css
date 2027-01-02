@@ -243,3 +243,12 @@ body.cine #touch{opacity:0;pointer-events:none}body.cine #touch *{pointer-events
  body.t #obj{max-width:44vw;font-size:13px}
  #tX{right:calc(102px + var(--sr));bottom:164px}
 }
+
+/* İpucu */
+#ipucu{position:absolute;left:calc(24px + var(--sl));max-width:min(400px,46vw);padding:5px 10px;border-left:2px solid #d8b45a;background:linear-gradient(90deg,#0a0803cc,transparent);font:400 16px/1.35 Oswald,sans-serif;color:#f1dfae}
+#ipucu.az{border:0;background:none;padding:0 2px;font-size:14px;color:#b9b19a}
+#yon{position:absolute;left:0;top:0;width:0;height:0;z-index:2}#yon i{position:absolute;left:-11px;top:-11px;width:22px;height:22px;background:#e9c566;clip-path:polygon(50% 0,100% 88%,50% 66%,0 88%);filter:drop-shadow(0 0 3px #000)}
+#yon span{position:absolute;top:14px;left:0;transform:translateX(-50%);white-space:nowrap;font:400 14px/1 Oswald,sans-serif;color:#f1dfae;text-shadow:0 0 4px #000,0 1px 2px #000}
+#tH{right:calc(300px + var(--sr));top:62px;width:auto!important;padding:0 13px!important;height:44px!important;border-radius:22px!important}
+@media(max-height:440px){#tH{top:42px}}
+body.t #ipucu{font-size:14px;max-width:34vw}body.kaset :is(#ipucu,#yon){display:none}
